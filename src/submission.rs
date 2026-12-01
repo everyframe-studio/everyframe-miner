@@ -82,6 +82,9 @@ pub fn rejected(code: &str) -> Option<&'static str> {
         | "invalid_reference_duration"
         | "invalid_reference_dimensions"
         | "reference_integrity_mismatch"
+        | "google_file_mime_mismatch"
+        | "google_file_size_mismatch"
+        | "google_file_sha256_mismatch"
         | "reference_count_mismatch"
         | "unsupported_model_version" => Some("provider_invalid_request"),
         _ => None,
