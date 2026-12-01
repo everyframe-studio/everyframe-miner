@@ -496,8 +496,11 @@ impl<'a> Router<'a> {
             req.limit = crate::n(&r["bytes"])? as usize;
             req.timeout = 180;
             let bytes = self.http.bytes(req)?;
+            let digest = sha2::Sha256::digest(&bytes);
+            let expected_hex = s(&r["sha256"])?;
             need(
-                bytes.len() == crate::n(&r["bytes"])? as usize && sha(&bytes) == s(&r["sha256"])?,
+                bytes.len() == crate::n(&r["bytes"])? as usize
+                    && hex::encode(digest) == expected_hex,
                 "reference_integrity_mismatch",
             )?;
             let boundary = format!("everyframe-{}", id());
@@ -537,7 +540,7 @@ impl<'a> Router<'a> {
             }
             need(file["state"] == "ACTIVE", "reference_upload_failed")?;
             if let Some(mime) = file.get("mimeType") {
-                need(mime == &r["mime"], "reference_integrity_mismatch")?;
+                need(mime == &r["mime"], "google_file_mime_mismatch")?;
             }
             if let Some(size) = file.get("sizeBytes") {
                 need(
@@ -545,13 +548,16 @@ impl<'a> Router<'a> {
                         .and_then(|v| v.parse::<i64>().ok())
                         .or_else(|| size.as_i64())
                         == r["bytes"].as_i64(),
-                    "reference_integrity_mismatch",
+                    "google_file_size_mismatch",
                 )?;
             }
             if let Some(hash) = file.get("sha256Hash") {
+                // Google Files returns the digest as base64 of raw bytes or lowercase hex text.
+                let encoded = hash.as_str();
                 need(
-                    STANDARD.decode(s(hash)?).ok() == Some(sha2::Sha256::digest(&bytes).to_vec()),
-                    "reference_integrity_mismatch",
+                    encoded == Some(STANDARD.encode(digest).as_str())
+                        || encoded == Some(STANDARD.encode(expected_hex).as_str()),
+                    "google_file_sha256_mismatch",
                 )?;
             }
 
