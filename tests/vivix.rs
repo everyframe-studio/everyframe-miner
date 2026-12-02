@@ -366,6 +366,9 @@ fn vivix_requires_its_own_key_and_respects_signed_environment() {
         Router::new(&Api::new(vec![]), credentials()).models(),
         [
             MODEL,
+            "studio/vivix/vivix-w1-hd",
+            "studio/vivix/vivix-w1-fast-hd",
+            "studio/vivix/vivix-w1-ultrafast-hd",
             "studio/vivix/vivix-w1",
             "studio/vivix/vivix-w1-fast",
             "studio/vivix/vivix-w1-ultrafast"
