@@ -380,6 +380,12 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
     }
     if p["provider"] == "vivix" {
         b.as_object_mut().unwrap().remove("seed");
+        match s(&v["resolution"])? {
+            "720p" => {}
+            "1080p" => b["resolution"] = json!("1080p"),
+            "2K" => b["resolution"] = json!("1440p"),
+            _ => return Err(Error("invalid_studio_resolution")),
+        }
         if let Some(url) = first {
             b["first_frame_image"] = json!(url)
         }

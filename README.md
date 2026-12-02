@@ -964,7 +964,15 @@ reports quantities with up to a 12-hour delay, not verified live USD funds.
 Check packages in the developer console. Explicit billing refusals are handled
 separately from moderation; lost submission responses are never blindly retried.
 
-### Vivix W1
+### Vivix W1.2
+
+The Studio HD contracts support 1080p and 2K for five to fifteen seconds.
+Standard uses `studio/vivix/vivix-w1-hd`, Fast uses
+`studio/vivix/vivix-w1-fast-hd`, and Ultrafast uses
+`studio/vivix/vivix-w1-ultrafast-hd`. Vivix calls 2K `1440p` in its API.
+When your profile offers the compatible signed worker, run
+`everycli worker-update`, then use `everycli offers` to review the HD models
+available to your Vivix account before choosing a bid.
 
 Run `everycli update` first. Updating the CLI does not enable W1 on a deployed worker.
 
