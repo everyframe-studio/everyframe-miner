@@ -1478,6 +1478,18 @@
       "hash": "33329ea12304a4e08595543aa51796c490ffb0441441197265d15221e4ef1674"
     },
     {
+      "model": "studio/vivix/vivix-w1-hd",
+      "hash": "7cfaabcff7034941e7df64da52b99262f4d8f436e6b1fde441c0b5c91beb6b1c"
+    },
+    {
+      "model": "studio/vivix/vivix-w1-fast-hd",
+      "hash": "8de641618525f1290b8a20de81a5b76838c4b1fbbaac68c169c5d38b7ae60dc4"
+    },
+    {
+      "model": "studio/vivix/vivix-w1-ultrafast-hd",
+      "hash": "393ce11c500fd1a35b32aac3e67c63fe7d7383c199679e4f1ea2d91b4f479f53"
+    },
+    {
       "model": "studio/vivix/vivix-w1",
       "hash": "ef37dbb44ef235533cd42f04cb4dc8e74666eecad8fd78fba2e6e2f3d0f9d651"
     },

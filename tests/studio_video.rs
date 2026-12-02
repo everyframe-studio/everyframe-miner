@@ -16,6 +16,25 @@ fn asset(role: &str) -> Value {
     json!({"url":format!("https://api.everyframe.studio/v1/attachment/att_{role}?t={}","a".repeat(32)),"sha256":sha(b"fixture image bytes"),"bytes":19,"mime":"image/jpeg","role":role,"width":720,"height":1280,"durationMs":0})
 }
 #[test]
+fn vivix_w12_hd_preserves_resolution_and_legacy_contract() {
+    for api in ["vivix-w1", "vivix-w1-fast", "vivix-w1-ultrafast"] {
+        let legacy = spec("vivix", api);
+        let (_, body) = studio_video::body(&legacy, &[]).unwrap();
+        assert!(body["jobs"][0].get("resolution").is_none());
+        let mut hd = spec("vivix", &format!("{api}-hd"));
+        let (_, body) = studio_video::body(&hd, &[]).unwrap();
+        assert_eq!(body["jobs"][0]["resolution"], "1080p");
+        hd["input"]["resolution"] = json!("2K");
+        let (path, body) = studio_video::body(&hd, &[]).unwrap();
+        assert_eq!(path, "/v1/videos/jobs");
+        assert_eq!(body["model"], api);
+        assert_eq!(body["jobs"][0]["resolution"], "1440p");
+        assert_eq!(body["jobs"][0]["aspect_ratio"], "9:16");
+        hd["input"]["resolution"] = json!("720p");
+        assert!(studio_video::check(&hd).is_err());
+    }
+}
+#[test]
 fn flux3_max_body_and_reference_contract() {
     let mut s = spec("fal", "blackforestlabs/flux-3-max/text-to-video");
     let (path, b) = studio_video::body(&s, &[]).unwrap();
