@@ -2732,6 +2732,13 @@ impl Http for Rig {
         self.calls
             .borrow_mut()
             .push((format!("{} {path}", r.method), self.phase()));
+        if path.ends_with("/v1/miner/offer-preview") {
+            match self.fail.borrow().as_str() {
+                "preview404" => return Err(Error("http_404")),
+                "preview503" => return Err(Error("http_503")),
+                _ => {}
+            }
+        }
         if self.fail.borrow().as_str() == "history404" && path.ends_with("/v1/miner/jobs") {
             return Err(Error("http_404"));
         }
@@ -2957,6 +2964,19 @@ impl Http for Rig {
                 }
             }
             let mut out = status.clone();
+            if action == "offer-preview" {
+                let mut selected = Vec::new();
+                for model in body["models"].as_array().unwrap() {
+                    let row = out["offers"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|r| r["model"] == *model)
+                        .ok_or(Error("model_not_allowed"))?;
+                    selected.push(row.clone());
+                }
+                out = json!({"minerId":out["minerId"],"offers":selected,"batchOffersSupported":out["batchOffersSupported"]});
+            }
             if action == "configuration" {
                 let fresh = self
                     .recovered
@@ -3687,7 +3707,12 @@ fn unavailable_offer_pricing_has_actionable_error_without_changing_discounts() {
                     .unwrap()
                     .contains("coordinator needs to refresh")
             );
-            assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+            assert!(
+                r.calls
+                    .borrow()
+                    .iter()
+                    .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+            );
             assert!(
                 r.status.borrow()["offers"]
                     .as_array()
@@ -3798,7 +3823,12 @@ fn provider_enable_rejects_bad_saved_discounts_and_does_not_retry_uncertain_post
                 .offer_batch_preserving("fixture/video", &|_| panic!("must fail before review"))
                 .is_err()
         );
-        assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+        assert!(
+            r.calls
+                .borrow()
+                .iter()
+                .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+        );
     }
     let r = Rig::new();
     r.status.borrow_mut()["batchOffersSupported"] = json!(true);
@@ -3866,7 +3896,7 @@ fn batch_endpoint_404_is_actionable_and_never_retries_or_falls_back_to_partial_o
     assert_eq!(reviews.get(), 1);
     let calls = r.calls.borrow();
     assert_eq!(calls.len(), 2);
-    assert!(calls[0].0.starts_with("GET ") && calls[0].0.ends_with("/v1/miner/status"));
+    assert!(calls[0].0.ends_with("/v1/miner/offer-preview"));
     assert!(calls[1].0.starts_with("POST ") && calls[1].0.ends_with("/v1/miner/offer-batch"));
     assert!(!calls.iter().any(|c| c.0.ends_with("/v1/miner/offer")));
     assert_eq!(r.status.borrow()["offers"], before_offers);
@@ -3899,7 +3929,12 @@ fn batch_decline_changed_quotes_and_uncertain_posts_are_not_retried() {
         questions.borrow()[1],
         "same reference price with a changed schedule needs review"
     );
-    assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+    assert!(
+        r.calls
+            .borrow()
+            .iter()
+            .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+    );
     *r.fail.borrow_mut() = "offer-batch".into();
     r.calls.borrow_mut().clear();
     assert_eq!(
@@ -3947,7 +3982,12 @@ fn batch_input_and_legacy_coordinator_fail_without_mutations_and_jobs_are_read_o
     r.status.borrow_mut()["jobsByModel"] =
         json!([{"model":"fixture/video","completed":42,"active":0,"failed":1,"cancelled":0}]);
     assert_eq!(r.miner().jobs().unwrap()["jobsByModel"][0]["completed"], 42);
-    assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+    assert!(
+        r.calls
+            .borrow()
+            .iter()
+            .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+    );
 }
 
 #[test]
@@ -5369,4 +5409,26 @@ fn automatic_update_status_can_be_read_during_a_locked_manual_update() {
     assert_eq!(state.read("worker-update", false).unwrap(), flow);
     assert_eq!(state.read("config", false).unwrap(), config);
     assert_eq!(state.read("credentials", false).unwrap(), credentials);
+}
+
+#[test]
+fn offer_preview_falls_back_only_for_a_missing_endpoint() {
+    for failure in ["preview404", "preview503"] {
+        let r = Rig::new();
+        *r.fail.borrow_mut() = failure.into();
+        r.calls.borrow_mut().clear();
+        let result = r
+            .miner()
+            .offer("fixture/video", Some("5"), false, &|_| Ok(()));
+        let paths: Vec<_> = r.calls.borrow().iter().map(|(p, _)| p.clone()).collect();
+        if failure == "preview404" {
+            result.unwrap();
+            assert!(paths.iter().any(|p| p.ends_with("/status")));
+            assert_eq!(paths.iter().filter(|p| p.ends_with("/offer")).count(), 1);
+        } else {
+            assert_eq!(result.unwrap_err().0, "http_503");
+            assert_eq!(paths.len(), 1);
+            assert!(paths[0].ends_with("/offer-preview"));
+        }
+    }
 }
