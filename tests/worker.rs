@@ -12,6 +12,8 @@ use std::{
 
 #[derive(Default)]
 struct Options {
+    long_job_challenge: bool,
+    wavespeed: bool,
     submit_error: bool,
     budget_policy: bool,
     media_policy: bool,
@@ -97,12 +99,15 @@ impl Runtime for Handle {
     }
     fn quote(&self, data: &[u8]) -> Result<Value> {
         assert_eq!(data.len(), 64);
-        Ok(json!({"synthetic":true}))
+        Ok(json!({"synthetic":true,"reportData":hex::encode(data)}))
     }
     fn post(&self, path: &str, body: &Value) -> Result<Value> {
         let value = match path {
             "/v1/challenge" => {
                 let mut v = json!({"id":"challenge","nonce":"nonce","minerId":"fixture-miner","expires":9999999});
+                if self.options.long_job_challenge {
+                    v["happyWanLongJobs"] = json!(1);
+                }
                 if self.options.bad_chain {
                     v["chain"] = json!({"network":"wrong"});
                 }
@@ -110,6 +115,16 @@ impl Runtime for Handle {
             }
             "/v1/attest" => {
                 assert_eq!(body["evidence"]["synthetic"], true);
+                let negotiated = self.options.wavespeed && self.options.long_job_challenge;
+                assert_eq!(body.get("happyWanLongJobs").is_some(), negotiated);
+                let mut binding = json!({"protocol":1,"minerId":"fixture-miner","challengeId":"challenge","nonce":"nonce","signingKey":body["signingKey"],"encryptionKey":body["encryptionKey"]});
+                if negotiated {
+                    binding["happyWanLongJobs"] = json!(1);
+                }
+                assert_eq!(
+                    body["evidence"]["reportData"],
+                    hex::encode(protocol::report_data(&binding)?)
+                );
                 *self.worker_key.borrow_mut() = body["signingKey"].as_str().unwrap().into();
                 *self.encryption_key.borrow_mut() = body["encryptionKey"].as_str().unwrap().into();
                 let mut reply = json!({"sessionId":"session","challengeId":"challenge","signingKey":body["signingKey"],"expires":9999999});
@@ -239,6 +254,9 @@ impl Provider for Handle {
         self.options.budget_report.clone()
     }
     fn models(&self) -> Vec<String> {
+        if self.options.wavespeed {
+            return vec!["studio/wavespeed/alibaba/happywan/text-to-video".into()];
+        }
         vec![models::DEFAULT_MODEL.into()]
     }
     fn set_retirements(&mut self, retired: &Value) {
@@ -1235,4 +1253,21 @@ fn in_flight_job_refreshes_cdn_policy_without_repeating_generation() {
     let refresh = calls.iter().position(|a| a == "media_policy").unwrap();
     assert!(calls.iter().position(|a| a == "submitted").unwrap() < refresh);
     assert!(refresh < calls.iter().position(|a| a == "complete").unwrap());
+}
+
+#[test]
+fn happywan_session_capability_requires_a_signed_challenge_and_wavespeed_support() {
+    for long_job_challenge in [false, true] {
+        for wavespeed in [false, true] {
+            let (mut worker, _) = fixture(
+                Options {
+                    long_job_challenge,
+                    wavespeed,
+                    ..Default::default()
+                },
+                json!({}),
+            );
+            worker.enroll().unwrap();
+        }
+    }
 }

@@ -96,8 +96,24 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         if self.chain["network"] == "finney" {
             binding["chain"] = self.chain.clone()
         };
+        let long_jobs = challenge["happyWanLongJobs"] == 1
+            && self
+                .provider
+                .models()
+                .iter()
+                .any(|id| id.starts_with("studio/wavespeed/"));
+        if long_jobs {
+            binding["happyWanLongJobs"] = json!(1);
+        }
         let evidence = self.runtime.quote(&protocol::report_data(&binding)?)?;
-        let session=protocol::verified(&self.runtime.post("/v1/attest",&json!({"challengeId":challenge["id"],"signingKey":binding["signingKey"],"encryptionKey":binding["encryptionKey"],"evidence":evidence}))?,&self.coordinator_key)?;
+        let mut request = json!({"challengeId":challenge["id"],"signingKey":binding["signingKey"],"encryptionKey":binding["encryptionKey"],"evidence":evidence});
+        if long_jobs {
+            request["happyWanLongJobs"] = json!(1);
+        }
+        let session = protocol::verified(
+            &self.runtime.post("/v1/attest", &request)?,
+            &self.coordinator_key,
+        )?;
         need(
             session["challengeId"] == challenge["id"]
                 && session["signingKey"] == self.keys.signing_key()
@@ -130,7 +146,10 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         let budget = self.session["maxJobMs"]
             .as_i64()
             .unwrap_or(1_200_000)
-            .clamp(models::COORDINATOR_MAX_JOB_MS, models::max_job_ms());
+            .clamp(
+                models::COORDINATOR_MAX_JOB_MS,
+                crate::worker_heartbeat::MAX_LIFETIME.as_millis() as i64,
+            );
         Ok(self.session.is_null()
             || n(&self.session["expires"])? < self.runtime.now() + budget + 20000)
     }
@@ -282,6 +301,17 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         let mut reference = work["providerRef"].clone();
         let mut grant = work["grantNonce"].clone();
         let deadline = n(&work["deadline"])?;
+        if deadline.saturating_sub(self.runtime.now()) > 1_800_000 {
+            need(
+                work["spec"]["model"]
+                    .as_str()
+                    .is_some_and(|id| id.starts_with("studio/wavespeed/alibaba/happywan/"))
+                    && self.session["maxJobMs"]
+                        == crate::worker_heartbeat::MAX_LIFETIME.as_millis() as i64
+                    && deadline <= n(&self.session["expires"])?,
+                "invalid_long_job",
+            )?;
+        }
         // The real runtime heartbeats on a separate bounded thread through
         // submit, result download and completion, not only between provider polls.
         let keepalive =
