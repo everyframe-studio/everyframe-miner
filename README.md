@@ -40,6 +40,8 @@ v1.3.5 checks for a changed worker configuration before a first deployment. If a
 
 v1.3.2 adds Seedance 2.5 text-to-video support for VidLab, Higgsfield, Kie.ai, PiAPI, and Revana AI. Run `everycli update`, then `everycli worker-update --check` to check for a compatible signed worker. [Release notes](RELEASE-NOTES-v1.3.2.md)
 
+The coordinator negotiates up to 10 concurrent jobs per compatible worker. Earlier parallel workers retain five slots and serial workers retain one. Run `everycli fal-concurrency` to see your miner's fal setting or `everycli fal-concurrency --limit 5` to change it (1–5, default 2). Shared-account limits can reduce effective capacity. A lower setting takes effect as current jobs finish.
+
 v1.3.0 lets a compatible signed worker handle up to five jobs at once when the coordinator enables parallel scheduling. Each provider account has its own concurrency limit. The UI groups models that need attention and keeps confirmation controls visible during long batch reviews. Run `everycli update`, then `everycli worker-update --check` to check availability for your miner.
 
 v1.2.7 adds direct Vidu and Stability AI routes and expands the WaveSpeedAI catalog. Run `everycli update`. To serve Vidu or Stability AI jobs, install the compatible signed worker when it is offered, add the provider credentials, and review the new routes in Models.

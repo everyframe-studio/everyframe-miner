@@ -190,10 +190,22 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             })
             .collect();
         let mut capabilities = json!({"models":models,"durationPolicy":1});
+        let limit = worker_pool::session_slots(&self.session);
         if let Some(slots) = slots
-            && self.session["maxConcurrentJobs"] == worker_pool::LIMIT
+            && limit > 1
         {
-            capabilities["freeSlots"] = json!(slots);
+            let free: Vec<_> = slots
+                .iter()
+                .copied()
+                .filter(|slot| *slot <= limit)
+                .collect();
+            if free.is_empty() {
+                return Ok(Value::Null);
+            }
+            capabilities["freeSlots"] = json!(free);
+            if limit == worker_pool::LIMIT {
+                capabilities["workerSlots"] = json!(limit);
+            }
         }
         if let Some(rows) = availability {
             capabilities["modelAvailability"] = rows;
