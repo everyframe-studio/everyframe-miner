@@ -25,6 +25,16 @@ struct Probe {
 fn probe(provider: &str, key: &str) -> Option<Probe> {
     let bearer = || vec![("Authorization".into(), format!("Bearer {key}"))];
     let (url, host, headers): (String, &str, Vec<(String, String)>) = match provider {
+        "vidu" => (
+            "https://api.vidu.com/ent/v2/credits".into(),
+            "api.vidu.com",
+            vec![("Authorization".into(), format!("Token {key}"))],
+        ),
+        "stability" => (
+            "https://api.stability.ai/v1/user/balance".into(),
+            "api.stability.ai",
+            bearer(),
+        ),
         "byteplus" => (
             "https://ark.ap-southeast.bytepluses.com/api/v3/models".into(),
             "ark.ap-southeast.bytepluses.com",
@@ -175,16 +185,38 @@ pub(crate) fn check_with_timeout(
     key: &str,
     timeout_seconds: u64,
 ) -> (Verdict, &'static str) {
-    let Some(p) = probe(provider, key) else {
-        return (Verdict::Unverified, "key_check_unsupported");
+    if provider == "azure-foundry" {
+        return match crate::azure_foundry::configuration(key) {
+            Ok(_) => (Verdict::Unverified, "foundry_key_access_unverified"),
+            Err(_) => (Verdict::Rejected, "invalid_foundry_credentials"),
+        };
+    }
+    let mut req = if matches!(provider, "vidlab" | "revana" | "kie" | "piapi" | "nanoapi") {
+        let Ok(request) = crate::balances::balance_request(provider, key) else {
+            return (Verdict::Unverified, "key_check_unsupported");
+        };
+        request
+    } else if provider == "higgsfield" {
+        // An authenticated cost estimate does not create a generation.
+        let mut request = Request::get("https://api.higgsfield.ai/estimate/bytedance/seedance-2.5/text-to-video", &["api.higgsfield.ai"])
+            .json("POST", &json!({"prompt":"A sailboat","duration":5,"resolution":"480p","aspect_ratio":"16:9","generate_audio":false}));
+        request
+            .headers
+            .push(("Authorization".into(), format!("Key {key}")));
+        request
+    } else {
+        let Some(p) = probe(provider, key) else {
+            return (Verdict::Unverified, "key_check_unsupported");
+        };
+        let mut request = Request::get(p.url, &[p.host]);
+        request.headers = p.headers;
+        request
     };
-    let mut req = Request::get(p.url, &[p.host]);
-    req.headers = p.headers;
     req.timeout = timeout_seconds;
     req.limit = 256_000;
     match http.json(req) {
         Ok(v) => {
-            if provider == "wavespeed" && v["code"] == 401 {
+            if matches!(provider, "kie" | "piapi" | "wavespeed") && v["code"] == 401 {
                 return (Verdict::Rejected, "key_rejected");
             }
             if provider == "kling" {
@@ -213,6 +245,15 @@ pub(crate) fn check_with_timeout(
                 };
             }
             let recognized = match provider {
+                "vidlab" | "revana" | "kie" | "piapi" | "nanoapi" => {
+                    crate::balances::parse_usd_balance(provider, &v).is_ok()
+                }
+                "higgsfield" => v["usd"]
+                    .as_f64()
+                    .or_else(|| v["usd"].as_str()?.parse().ok())
+                    .is_some_and(|usd| usd.is_finite() && usd >= 0.0),
+                "vidu" => v["remains"].is_array() || v["remaining_credits"].is_array(),
+                "stability" => v["credits"].as_f64().is_some_and(|n| n >= 0.0),
                 "wavespeed" => v["code"] == 200 && v["data"]["balance"].is_number(),
                 "pika" => crate::balances::pika_remaining(&v).is_ok(),
                 "vivix" => v["code"] == 0 && v["data"]["balances"].is_array(),

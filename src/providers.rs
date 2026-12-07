@@ -40,10 +40,11 @@ pub struct Router<'a> {
     pub(crate) media_policy: crate::media_policy::Cache,
     pub(crate) speech: Option<(String, String, Vec<u8>, String)>,
     submission_deadline: Option<i64>,
-    budget: std::cell::RefCell<crate::provider_budget::Cache>,
-    catalog: crate::model_availability::CatalogCache,
+    pub(crate) budget: std::sync::Arc<std::sync::Mutex<crate::provider_budget::Cache>>,
+    pub(crate) catalog: crate::model_availability::CatalogCache,
     pub(crate) ltx25_cache: std::cell::RefCell<Option<(String, i64, Value)>>,
     pub(crate) wavespeed_cache: std::cell::RefCell<Option<crate::wavespeed::Cached>>,
+    nanoapi_result: std::cell::RefCell<Option<(String, Value)>>,
 }
 fn reference(v: &Value) -> Result<String> {
     need(matches("[a-zA-Z0-9_-]{1,150}", v), "invalid_provider_ref")?;
@@ -75,6 +76,13 @@ fn prefix(p: &str) -> &str {
         "vivix" => "https://api.vivix.ai",
         "kling" => "https://api-singapore.klingai.com",
         "pika" => "https://api.dev.pika.art",
+        "vidlab" => "https://vidlab.ai",
+        "revana" => "https://api.revana.si",
+        "higgsfield" => "https://api.higgsfield.ai",
+        "kie" => "https://api.kie.ai",
+        "piapi" => "https://api.piapi.ai",
+        "wavespeed" => "https://api.wavespeed.ai",
+        "nanoapi" => "https://api.nanoapi.ai",
         _ => "",
     }
 }
@@ -121,7 +129,13 @@ impl<'a> Router<'a> {
             catalog: crate::model_availability::CatalogCache::default(),
             ltx25_cache: std::cell::RefCell::default(),
             wavespeed_cache: std::cell::RefCell::default(),
+            nanoapi_result: std::cell::RefCell::default(),
         }
+    }
+    fn budget_cache(&self) -> std::sync::MutexGuard<'_, crate::provider_budget::Cache> {
+        self.budget
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
     }
     fn context(&self, spec: &Value) -> Result<(&'static Value, String)> {
         models::check(spec)?;
@@ -143,11 +157,13 @@ impl<'a> Router<'a> {
             .1;
         let key = s(&self.credentials[key])?;
         let mut h = match p {
-            "fal" => vec![("authorization".into(), format!("Key {key}"))],
+            "fal" | "higgsfield" => vec![("authorization".into(), format!("Key {key}"))],
+            "vidu" => vec![("authorization".into(), format!("Token {key}"))],
             "bfl" => vec![("x-key".into(), key.into())],
+            "azure-foundry" => return Err(Error("unsupported_provider")),
             "google" => vec![("x-goog-api-key".into(), key.into())],
             "elevenlabs" => vec![("xi-api-key".into(), key.into())],
-            "pika" => vec![("X-API-Key".into(), key.into())],
+            "pika" | "piapi" => vec![("X-API-Key".into(), key.into())],
             _ => vec![("authorization".into(), format!("Bearer {key}"))],
         };
         if p == "runway" {
@@ -166,10 +182,10 @@ impl<'a> Router<'a> {
                     // A fresh budget check can stop subsequent work, but cannot
                     // prove what caused an ambiguous earlier 403. Preserve that
                     // job's non-retryable classification, including moderation.
-                    self.budget.borrow_mut().recheck(self.http, key, now);
+                    self.budget_cache().recheck(self.http, key, now);
                 }
                 if error.0 == crate::provider_budget::EXHAUSTED {
-                    self.budget.borrow_mut().reject(key, now);
+                    self.budget_cache().reject(key, now);
                 }
             }
         })
@@ -189,10 +205,34 @@ impl<'a> Router<'a> {
             req.limit = 16 * 1024 * 1024;
         }
         if let Some(b) = body {
+            if matches!(p, "vidlab" | "revana" | "higgsfield") {
+                req.headers
+                    .push(("Idempotency-Key".into(), crate::protocol::id()));
+            }
             req = req.json("POST", b);
             self.guard_submission(&mut req)?;
         };
         let data = self.provider_json(p, req)?;
+        if matches!(p, "kie" | "piapi") {
+            if data["code"] != 200 {
+                let error = match data["code"].as_i64() {
+                    Some(401) => Error("provider_auth_rejected"),
+                    Some(402) => Error("provider_billing_required"),
+                    Some(429) => Error("provider_capacity_limited"),
+                    // A server error or malformed reply cannot prove a paid submission failed.
+                    _ => Error("invalid_provider_response"),
+                };
+                return Err(self.provider_failure(error, p, &data));
+            }
+            return Ok(data["data"].clone());
+        }
+        if p == "vidlab" {
+            return Ok(data["data"].clone());
+        }
+        if p == "nanoapi" {
+            need(data["data"].is_object(), "invalid_provider_response")?;
+            return Ok(data["data"].clone());
+        }
         if p == "pika" && body.is_some() {
             if data["status"] == "failed" {
                 return Err(self.provider_failure(
@@ -322,7 +362,16 @@ impl<'a> Router<'a> {
         let (path, body) = crate::studio_video::body(spec, &urls)?;
         let result = self.api(p, &path, Some(&body))?;
         let r = match p {
-            "fal" => reference(&result["request_id"])?,
+            "fal" | "higgsfield" => reference(&result["request_id"])?,
+            "kie" => reference(&result["taskId"])?,
+            "revana" | "nanoapi" => reference(&result["id"])?,
+            "wavespeed" => {
+                let model = path
+                    .strip_prefix("/api/v3/")
+                    .ok_or(Error("unsupported_studio_model"))?;
+                let data = self.wavespeed_response(result, &json!({"apiModel":model}), None)?;
+                reference(&data["id"])?
+            }
             "openrouter" => reference(&result["id"])?,
             "pika" => reference(&result["id"])?,
             "vivix" => {
@@ -447,8 +496,11 @@ impl<'a> Router<'a> {
             req.limit = crate::n(&r["bytes"])? as usize;
             req.timeout = 180;
             let bytes = self.http.bytes(req)?;
+            let digest = sha2::Sha256::digest(&bytes);
+            let expected_hex = s(&r["sha256"])?;
             need(
-                bytes.len() == crate::n(&r["bytes"])? as usize && sha(&bytes) == s(&r["sha256"])?,
+                bytes.len() == crate::n(&r["bytes"])? as usize
+                    && hex::encode(digest) == expected_hex,
                 "reference_integrity_mismatch",
             )?;
             let boundary = format!("everyframe-{}", id());
@@ -488,7 +540,7 @@ impl<'a> Router<'a> {
             }
             need(file["state"] == "ACTIVE", "reference_upload_failed")?;
             if let Some(mime) = file.get("mimeType") {
-                need(mime == &r["mime"], "reference_integrity_mismatch")?;
+                need(mime == &r["mime"], "google_file_mime_mismatch")?;
             }
             if let Some(size) = file.get("sizeBytes") {
                 need(
@@ -496,13 +548,16 @@ impl<'a> Router<'a> {
                         .and_then(|v| v.parse::<i64>().ok())
                         .or_else(|| size.as_i64())
                         == r["bytes"].as_i64(),
-                    "reference_integrity_mismatch",
+                    "google_file_size_mismatch",
                 )?;
             }
             if let Some(hash) = file.get("sha256Hash") {
+                // Google Files returns the digest as base64 of raw bytes or lowercase hex text.
+                let encoded = hash.as_str();
                 need(
-                    STANDARD.decode(s(hash)?).ok() == Some(sha2::Sha256::digest(&bytes).to_vec()),
-                    "reference_integrity_mismatch",
+                    encoded == Some(STANDARD.encode(digest).as_str())
+                        || encoded == Some(STANDARD.encode(expected_hex).as_str()),
+                    "google_file_sha256_mismatch",
                 )?;
             }
 
@@ -519,6 +574,63 @@ impl<'a> Router<'a> {
     fn read(&self, r: &str, spec: &Value, m: &Value, p: &str) -> Result<Value> {
         let model = m["apiModel"].as_str().unwrap_or("");
         let data = match p {
+            "vidlab" | "revana" | "higgsfield" | "kie" | "piapi" => {
+                let (path, id_field) = match p {
+                    "vidlab" | "revana" => (format!("/v1/generations/{r}"), "id"),
+                    "higgsfield" => (format!("/requests/{r}/status"), "request_id"),
+                    "kie" => (format!("/api/v1/jobs/recordInfo?taskId={r}"), "taskId"),
+                    _ => (format!("/api/v1/task/{r}"), "task_id"),
+                };
+                let job = self.api(p, &path, None)?;
+                need(job[id_field] == r, "provider_id_mismatch")?;
+                let returned_model = if p == "piapi" {
+                    &job["task_type"]
+                } else {
+                    &job["model"]
+                };
+                let expected_model =
+                    if matches!(model, "sand/magi-2/text-to-video" | "magi-2/text-to-video") {
+                        let refs = spec["input"]["references"]
+                            .as_array()
+                            .ok_or(Error("invalid_studio_references"))?;
+                        let path = crate::studio_video::magi_endpoint(refs);
+                        if p == "kie" {
+                            path.strip_prefix("sand/").unwrap()
+                        } else {
+                            path
+                        }
+                    } else {
+                        model
+                    };
+                need(
+                    returned_model.is_null() || returned_model == expected_model,
+                    "provider_model_mismatch",
+                )?;
+                job
+            }
+            "wavespeed" => {
+                let refs = spec["input"]["references"]
+                    .as_array()
+                    .ok_or(Error("invalid_studio_references"))?;
+                let expected =
+                    crate::studio_video::magi_endpoint(refs).replacen("sand/", "sand-ai/", 1);
+                let value = self.api(p, &format!("/api/v3/predictions/{r}/result"), None)?;
+                self.wavespeed_response(value, &json!({"apiModel":expected}), Some(r))?
+            }
+            "nanoapi" => {
+                if let Some((id, data)) = self.nanoapi_result.borrow().as_ref()
+                    && id == r
+                {
+                    return Ok(data.clone());
+                }
+                let job = self.api(p, &format!("/v1/tasks/{r}"), None)?;
+                need(job["id"] == r, "provider_id_mismatch")?;
+                need(job["model"] == model, "provider_model_mismatch")?;
+                if job["status"] == "succeeded" {
+                    self.nanoapi_result.replace(Some((r.into(), job.clone())));
+                }
+                job
+            }
             "vivix" => {
                 let d = self.api(p, &format!("/v1/videos/jobs/{r}"), None)?;
                 need(d["job_id"] == r, "provider_id_mismatch")?;
@@ -661,7 +773,7 @@ impl<'a> Router<'a> {
         if p == "bfl" {
             return crate::bfl::poll_status(&d["status"]);
         }
-        let st = s(if p == "luma" {
+        let st = s(if matches!(p, "luma" | "kie") {
             &d["state"]
         } else {
             &d["status"]
@@ -696,6 +808,32 @@ impl<'a> Router<'a> {
                 &["RUNNING"],
                 &["SUCCEEDED"],
                 &["FAILED", "CANCELLED"],
+            ),
+            "vidlab" | "revana" => (&["queued"], &["running"], &["succeeded"], &["failed"]),
+            "nanoapi" => (&["queued"], &["running"], &["succeeded"], &["failed"]),
+            "wavespeed" => (
+                &["created", "queued"],
+                &["processing", "running"],
+                &["completed"],
+                &["failed", "cancelled", "timeout", "deleted"],
+            ),
+            "higgsfield" => (
+                &["queued"],
+                &["in_progress"],
+                &["completed"],
+                &["failed", "nsfw", "canceled"],
+            ),
+            "kie" => (
+                &["waiting", "queuing"],
+                &["generating"],
+                &["success"],
+                &["fail"],
+            ),
+            "piapi" => (
+                &["pending", "staged"],
+                &["processing"],
+                &["completed"],
+                &["failed"],
             ),
             "luma" => (&["queued"], &["dreaming"], &["completed"], &["failed"]),
             "vivix" => (&["queued"], &["processing"], &["succeeded"], &["failed"]),
@@ -770,14 +908,14 @@ impl Provider for Router<'_> {
     fn refresh_availability(&mut self, now: i64) -> Option<Value> {
         let mut rows = self.catalog.refresh(self.http, &self.credentials, now);
         if configured(&self.credentials["OPENROUTER_API_KEY"]) {
-            self.budget.borrow_mut().refresh(
+            self.budget_cache().refresh(
                 self.http,
                 self.credentials["OPENROUTER_API_KEY"]
                     .as_str()
                     .unwrap_or(""),
                 now,
             );
-            if !self.budget.borrow().allows(now) {
+            if !self.budget_cache().allows(now) {
                 for row in rows.as_array_mut().into_iter().flatten() {
                     if models::info(row["model"].as_str().unwrap_or(""))
                         .is_ok_and(|m| m["provider"] == "openrouter")
@@ -791,7 +929,7 @@ impl Provider for Router<'_> {
         Some(rows)
     }
     fn provider_budget(&self) -> Option<Value> {
-        self.budget.borrow().proof()
+        self.budget_cache().proof()
     }
     fn set_retirements(&mut self, retired: &Value) {
         self.catalog.set_server_retirements(retired);
@@ -804,7 +942,7 @@ impl Provider for Router<'_> {
                 "provider_model_unavailable",
             )?;
             need(crate::now() < deadline, "submission_deadline_elapsed")?;
-            self.budget.borrow_mut().guard(
+            self.budget_cache().guard(
                 self.http,
                 s(&self.credentials["OPENROUTER_API_KEY"])?,
                 crate::now(),
@@ -827,29 +965,28 @@ impl Provider for Router<'_> {
                 .as_ref()
                 .is_err_and(|e| e.0 == crate::provider_budget::EXHAUSTED)
         {
-            self.budget
-                .borrow_mut()
+            self.budget_cache()
                 .reject(s(&self.credentials["OPENROUTER_API_KEY"])?, crate::now());
         }
         result
     }
     fn models(&self) -> Vec<String> {
+        let openrouter_ready = self
+            .budget_cache()
+            .proof()
+            .is_none_or(|v| v["state"] == "ready");
         models::all()
             .into_iter()
             .filter(|(id, m)| {
                 crate::worker_catalog::visible(id)
                     && self.catalog.allows(id)
-                    && (m["provider"] != "openrouter"
-                        || self.budget.borrow().proof().is_none()
-                        || self
-                            .budget
-                            .borrow()
-                            .proof()
-                            .is_some_and(|v| v["state"] == "ready"))
+                    && (m["provider"] != "openrouter" || openrouter_ready)
                     && (m["provider"] != "alibaba"
                         || crate::invitation::valid_workspace(
                             &self.credentials[crate::invitation::ALIBABA_WORKSPACE_KEY],
                         ))
+                    && (m["adapter"] != "azure-foundry-mai"
+                        || crate::azure_foundry::deployment_configured(&self.credentials, m))
                     && PROVIDERS
                         .iter()
                         .any(|(p, k)| m["provider"] == *p && configured(&self.credentials[k]))
@@ -897,6 +1034,32 @@ impl Provider for Router<'_> {
         let input = &spec["input"];
         let mut body = input.clone();
         let result = match p.as_str() {
+            "vidlab" | "revana" => reference(
+                &self.api(
+                    &p,
+                    "/v1/generations",
+                    Some(&json!({
+                        "model":model,"input":input,"max_cost_usd":1.05
+                    })),
+                )?["id"],
+            )?,
+            "higgsfield" => reference(
+                &self.api(&p, "/bytedance/seedance-2.5/text-to-video", Some(input))?["request_id"],
+            )?,
+            "kie" => reference(
+                &self.api(
+                    &p,
+                    "/api/v1/jobs/createTask",
+                    Some(&json!({"model":model,"input":input})),
+                )?["taskId"],
+            )?,
+            "piapi" => reference(
+                &self.api(
+                    &p,
+                    "/api/v1/task",
+                    Some(&json!({"model":"seedance","task_type":model,"input":input})),
+                )?["task_id"],
+            )?,
             "kling" => {
                 body.as_object_mut().unwrap().remove("prompt");
                 let d = self.api(
@@ -1183,6 +1346,70 @@ impl Provider for Router<'_> {
         )?;
         let mut metadata = data.clone();
         let media = match p.as_str() {
+            "vidlab" | "revana" => {
+                let host = prefix(&p).trim_start_matches("https://");
+                let delivery = if p == "vidlab" {
+                    "*.vidlab.ai"
+                } else {
+                    "*.revana.si"
+                };
+                self.download(
+                    &p,
+                    &format!("{}/v1/generations/{r}/content", prefix(&p)),
+                    &[host],
+                    Some(&p),
+                    &[host, delivery],
+                )?
+            }
+            "higgsfield" => self.download(
+                &p,
+                s(&data["video"]["url"])?,
+                &["*.higgsfield.ai", "d28lhcrx5qdowv.cloudfront.net"],
+                None,
+                &[],
+            )?,
+            "piapi" => self.download(
+                &p,
+                s(&data["output"]["video"])?,
+                &["img.theapi.app"],
+                None,
+                &[],
+            )?,
+            "kie" => {
+                let result: Value = serde_json::from_str(s(&data["resultJson"])?)
+                    .map_err(|_| Error("provider_no_media"))?;
+                let urls = result["resultUrls"]
+                    .as_array()
+                    .ok_or(Error("provider_no_media"))?;
+                need(urls.len() == 1, "provider_no_media")?;
+                self.download(
+                    &p,
+                    s(&urls[0])?,
+                    &["tempfile.aiquickdraw.com", "*.kie.ai"],
+                    None,
+                    &[],
+                )?
+            }
+            "nanoapi" | "wavespeed" => {
+                let urls = data["outputs"]
+                    .as_array()
+                    .ok_or(Error("provider_no_media"))?;
+                need(urls.len() == 1, "provider_no_media")?;
+                let url = urls[0]
+                    .as_str()
+                    .or_else(|| urls[0]["url"].as_str())
+                    .ok_or(Error("provider_no_media"))?;
+                let hosts: &[&str] = if p == "nanoapi" {
+                    &["cdn.nanoapi.ai"]
+                } else {
+                    &[
+                        "static.wavespeed.ai",
+                        "cdn.wavespeed.ai",
+                        "*.cloudfront.net",
+                    ]
+                };
+                self.download(&p, url, hosts, None, &[])?
+            }
             "pika" => {
                 need(
                     data["deleted_at"].is_null()
@@ -1332,6 +1559,12 @@ impl Provider for Router<'_> {
             }
             _ => return Err(Error("unsupported_provider")),
         };
+        if matches!(
+            p.as_str(),
+            "vidlab" | "revana" | "higgsfield" | "kie" | "piapi"
+        ) {
+            need(media.get(4..8) == Some(b"ftyp"), "invalid_provider_media")?;
+        }
         Ok(Output {
             media,
             response_hash: sha(metadata.to_string()),
@@ -1342,6 +1575,12 @@ impl Provider for Router<'_> {
 /// Classifies a provider's failure payload into one of the categories the
 /// coordinator accepts. Diagnostic wording is reported separately and never changes it.
 pub fn failure_category(provider: &str, data: &Value) -> &'static str {
+    if provider == "higgsfield" && data["status"] == "nsfw" {
+        return "provider_content_rejected";
+    }
+    if provider == "nanoapi" && data["error"]["type"] == "insufficient_balance" {
+        return "provider_billing_required";
+    }
     if provider == "wavespeed" {
         return match crate::wavespeed::error(data["code"].as_i64().unwrap_or(1403)).0 {
             "wavespeed_auth_rejected" => "provider_auth_rejected",
@@ -1439,6 +1678,9 @@ pub fn failure_category(provider: &str, data: &Value) -> &'static str {
 /// error fields only (never request echoes such as input or loc); an error that
 /// quotes the prompt can at worst pick a different fixed customer message.
 pub fn refusal(provider: &str, data: &Value) -> Option<&'static str> {
+    if provider == "higgsfield" && data["status"] == "nsfw" {
+        return Some("content_policy");
+    }
     if provider == "wavespeed" && data["code"] == 1200 {
         return Some("content_policy");
     }
@@ -1561,14 +1803,14 @@ fn failure_fields(data: &Value, depth: usize, codes: &mut Vec<String>, messages:
             }
         }
         Value::Object(fields) => {
-            for key in ["code", "type", "error_code", "failureCode"] {
+            for key in ["code", "type", "error_code", "failureCode", "failCode"] {
                 if let Some(code) = fields.get(key).and_then(Value::as_str)
                     && code.len() <= 128
                 {
                     codes.push(code.to_ascii_lowercase());
                 }
             }
-            for key in ["message", "msg", "error_message"] {
+            for key in ["message", "msg", "error_message", "failMsg"] {
                 if let Some(text) = fields.get(key).and_then(Value::as_str) {
                     messages.push(text.chars().take(2048).collect::<String>().to_lowercase());
                 }

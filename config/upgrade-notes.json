@@ -140,7 +140,7 @@
       "version": "v0.3.3",
       "title": "CLI improvements",
       "changes": [
-        "Short API keys now explain: \u201cThat key looks too short (minimum 10 characters).\u201d Invalid input does not replace an existing key.",
+        "Short API keys now explain: “That key looks too short (minimum 10 characters).” Invalid input does not replace an existing key.",
         "A missing wallet is named explicitly, with available local wallet names. Discovery reads directory names, never private key contents.",
         "Registration prints its fee/transaction notice once and shows placeholder instructions only when placeholders remain."
       ],
@@ -313,7 +313,7 @@
       "title": "CLI improvements",
       "changes": [
         "Dashboard identity: miner UID from the last finalized registration check, shortened hotkey, full-address tooltip/copy and a read-only Refresh UID action. UID 0 is valid; missing or mismatched lookups are never presented as known UIDs.",
-        "everycli reconnect and Worker \u2192 Reconnect profile recover superseded local miner authorization with proof from the same hotkey and confirmation. Exact signed identity/workload checks preserve API keys, labels and deployment history. A durable owner-only journal permits interrupted local commits to finish without repeating remote requests. Uncertain cloud operations remain blocked; no VM is created, deleted, updated or started by reconnect.",
+        "everycli reconnect and Worker → Reconnect profile recover superseded local miner authorization with proof from the same hotkey and confirmation. Exact signed identity/workload checks preserve API keys, labels and deployment history. A durable owner-only journal permits interrupted local commits to finish without repeating remote requests. Uncertain cloud operations remain blocked; no VM is created, deleted, updated or started by reconnect.",
         "Coordinator HTTP 401 now identifies rejected miner authorization separately from Phala credential errors, with clock-check and reconnect guidance."
       ],
       "workerUpdate": "not_required",
@@ -436,7 +436,7 @@
       "version": "v0.6.2",
       "title": "CLI improvements",
       "changes": [
-        "Adds the Fal-backed FLUX 3 Max video contract: 5\u201320 seconds, 720p/1080p, landscape/portrait/square formats, generated audio, and first/last images.",
+        "Adds the Fal-backed FLUX 3 Max video contract: 5–20 seconds, 720p/1080p, landscape/portrait/square formats, generated audio, and first/last images.",
         "Uses FLUX-specific fields and low reasoning effort, not H3 request defaults.",
         "Reference video/audio and unordered image sets are rejected before billing."
       ],
@@ -619,7 +619,7 @@
       "title": "Pika H3 Flex",
       "changes": [
         "Adds the Pika API provider to everycli and the attested worker, including key validation and spendable USD balances in the CLI and browser UI.",
-        "Supports 5\u201315-second text, first/last-frame and image/video/audio reference generation with native audio. 480p/768p are native; 1080p, 2K and 4K use Pika's upscaler.",
+        "Supports 5–15-second text, first/last-frame and image/video/audio reference generation with native audio. 480p/768p are native; 1080p, 2K and 4K use Pika's upscaler.",
         "Uses Pika's exact aspect-ratio buckets and frame-grid duration when validating output and quoting miner work."
       ],
       "workerUpdate": "conditional",
@@ -1027,6 +1027,211 @@
           "kind": "reconcile",
           "requirement": "conditional",
           "when": "If the CLI reports a saved automatic-update enrollment recovery, run everycli reconcile in that profile. The existing VM and restart journal are preserved."
+        }
+      ]
+    },
+    {
+      "version": "v1.2.4",
+      "title": "BytePlus Seedance Flash and Microsoft Foundry MAI Image",
+      "changes": [
+        "Add native worker support for BytePlus Seedance 2.5 Flash.",
+        "Add Microsoft Azure AI Foundry as a direct provider for MAI Image 2.7 and MAI Image 2.7 Flash.",
+        "Allow the exact ModelArk Singapore result host when no fresh signed media policy is available.",
+        "Verify the signed dstack 0.6 manifest, show the approved Phala OS before deployment, and flag a VM on a different image."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "To serve Seedance 2.5 Flash or Microsoft Foundry MAI Image jobs, run everycli worker-update when a compatible signed worker is available. For Foundry, configure your resource, API key and deployment names under API Keys, then apply the keys to the worker. Review offers in Models."
+        }
+      ]
+    },
+    {
+      "version": "v1.2.5",
+      "title": "Phala KMS compatibility for existing miners",
+      "changes": [
+        "Use the running Phala app's verified encryption key for provider key changes and worker updates after an OS migration.",
+        "Check the saved encryption key before draining and report failed key updates with a nonzero exit status.",
+        "Keep environment variable names in the signed order when committing the worker compose."
+      ],
+      "workerUpdate": "not_required",
+      "actions": [
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.2.6",
+      "title": "Verified Phala encryption key refresh",
+      "changes": [
+        "Refresh the saved encryption key for the same attested Phala dstack 0.5.15 VM.",
+        "Verify the app-specific KMS signature and the approved workload before saving the new pin."
+      ],
+      "workerUpdate": "not_required",
+      "actions": [
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        },
+        {
+          "kind": "refresh-encryption-key",
+          "requirement": "conditional",
+          "when": "Run from the existing profile if the CLI reports encryption_key_changed for an attested Phala dstack 0.5.15 worker."
+        }
+      ]
+    },
+    {
+      "version": "v1.2.7",
+      "title": "Vidu and Stability AI direct providers",
+      "changes": [
+        "Add Vidu Q3 Turbo text, image and first/last-frame video, and Vidu Q4 Preview image-to-video through 4K.",
+        "Add Stability AI Stable Image Core, Stable Image Ultra and Stable Audio 2.5.",
+        "Add seven WaveSpeedAI routes for Ideogram 4.6, MiniMax H3 Singularity and Seedance 2.5 Flash."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "For Vidu or Stability AI, install the compatible signed worker when offered, then apply the provider keys and review offers. Compatible WaveSpeedAI workers receive the new routes through the signed catalog."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.3.0",
+      "title": "Concurrent generation jobs",
+      "changes": [
+        "A compatible worker can process up to five jobs at once when parallel scheduling is enabled for the miner.",
+        "Provider account limits determine how many jobs can use each provider at the same time.",
+        "Review models that need attention together in the UI and scroll long confirmation details while the action buttons stay visible."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "To serve concurrent jobs, install the compatible signed worker when offered."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.3.1",
+      "title": "Provider errors in miner job history",
+      "changes": [
+        "Show recorded provider codes and messages in the terminal and in the Jobs page. The diagnostic belongs to the original attempt even if the coordinator reassigns the job.",
+        "Capture the HTTP status on supported provider errors with an updated worker.",
+        "Document the 512-model limit for atomic offer batches."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "Install the compatible signed worker to record HTTP status on new provider failures. Existing error codes and messages appear after the CLI update."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.3.2",
+      "title": "Five new Seedance 2.5 providers",
+      "changes": [
+        "Configure VidLab, Higgsfield, Kie.ai, PiAPI, and Revana AI credentials for Seedance 2.5 text-to-video.",
+        "The new routes generate a five-second, silent landscape clip at 480p through Higgsfield or 720p through the other four providers."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "To serve the new routes, install a compatible signed worker when offered, apply your provider keys, then review the offers in Models."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.3.3",
+      "title": "Sand.ai MAGI-2 on Higgsfield",
+      "changes": [
+        "Serve 1080p MAGI-2 video from text, keyframes or media references through Higgsfield. Clips can run from 4 to 30 seconds."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "To serve MAGI-2, install the compatible signed worker, configure Higgsfield credentials, and enable the MAGI-2 offer in Models."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.3.4",
+      "title": "Four more Sand.ai MAGI-2 providers",
+      "changes": [
+        "Serve MAGI-2 through WaveSpeedAI, Kie.ai, NanoAPI and Revana AI. Higgsfield remains available.",
+        "The new offers support 4–30 second clips in 1080p with generated audio. Available reference inputs depend on the provider."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "To serve the new MAGI-2 routes, install the compatible signed worker, configure the provider credentials, and enable its offer in Models."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
+    },
+    {
+      "version": "v1.3.5",
+      "title": "Recovery for interrupted first deployments",
+      "changes": [
+        "Before a first deployment, everycli checks the saved worker configuration against the coordinator and refreshes it if the compose hash has changed.",
+        "When a configuration change coincides with an interrupted preparation, reconcile can archive it after verifying an empty Phala workspace and an idle, draining miner. Saved provider keys are preserved."
+      ],
+      "workerUpdate": "not_required",
+      "actions": [
+        {
+          "kind": "reconcile",
+          "requirement": "conditional",
+          "when": "If your first deployment stopped at provision_intent, run this in the original profile. Once it reports not_deployed, run everycli reconnect with the same hotkey."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
         }
       ]
     }

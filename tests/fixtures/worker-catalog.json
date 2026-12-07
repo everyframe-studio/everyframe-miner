@@ -1478,6 +1478,18 @@
       "hash": "33329ea12304a4e08595543aa51796c490ffb0441441197265d15221e4ef1674"
     },
     {
+      "model": "studio/vivix/vivix-w1-hd",
+      "hash": "7cfaabcff7034941e7df64da52b99262f4d8f436e6b1fde441c0b5c91beb6b1c"
+    },
+    {
+      "model": "studio/vivix/vivix-w1-fast-hd",
+      "hash": "8de641618525f1290b8a20de81a5b76838c4b1fbbaac68c169c5d38b7ae60dc4"
+    },
+    {
+      "model": "studio/vivix/vivix-w1-ultrafast-hd",
+      "hash": "393ce11c500fd1a35b32aac3e67c63fe7d7383c199679e4f1ea2d91b4f479f53"
+    },
+    {
       "model": "studio/vivix/vivix-w1",
       "hash": "ef37dbb44ef235533cd42f04cb4dc8e74666eecad8fd78fba2e6e2f3d0f9d651"
     },
@@ -1708,6 +1720,238 @@
     {
       "model": "studio/fal/fal-ai/veo3.1-negative",
       "hash": "6f2f9d92f92232767f48446db5cc2476700ba065165c79220de5f54d626985de"
+    },
+    {
+      "model": "direct/byteplus/seedance-2.5-flash",
+      "hash": "7706e6dd57493296d46e1d773fde12f3d5d8b9a520aca51f1f3c1d8258a2f347"
+    },
+    {
+      "model": "direct/azure-foundry/mai-image-2.7",
+      "hash": "86a3f5fff00b2972d6b4ddc4fd2913f9c6dfddfd49c32e6139b62bc666c6436e"
+    },
+    {
+      "model": "direct/azure-foundry/mai-image-2.7-flash",
+      "hash": "e2352fa527cc698a58fd189f8e9ed31b551add23fc22c03b4deb80b6e2515dea"
+    },
+    {
+      "model": "studio/wavespeed/ideogram-ai/ideogram-v4.6",
+      "hash": "cc66c1b29aa937eedb2c08e3830f8d5e58a1748b9378258be2b94384d743544c"
+    },
+    {
+      "model": "studio/wavespeed/ideogram-ai/ideogram-v4.6/edit",
+      "hash": "834ac73134a4a29ab368050490b61ebfc69149916eb325226f2455686d6fc392"
+    },
+    {
+      "model": "studio/wavespeed/wavespeed-ai/minimax-h3-singularity/image-to-video",
+      "hash": "f1763a6a807412a6f6cff25ae3a2eb8b5e321049fa25acfac996da6361e2b9dc"
+    },
+    {
+      "model": "studio/wavespeed/wavespeed-ai/minimax-h3-singularity/reference-to-video",
+      "hash": "f5fead33bf22d3bc84c3a9aea2cc7ecff9a4204c617e8bb066e14dd4b46e7469"
+    },
+    {
+      "model": "studio/wavespeed/bytedance/seedance-2.5-flash/text-to-video",
+      "hash": "d5d118025078a75385de4238656c66672d4f02a31d33159a29b5470945e7d470"
+    },
+    {
+      "model": "studio/wavespeed/bytedance/seedance-2.5-flash/image-to-video",
+      "hash": "8025ee7bddaaa680fa72609fbceae235b22ee333046a3f8eb8a5112fed69ab17"
+    },
+    {
+      "model": "studio/wavespeed/bytedance/seedance-2.5-flash/reference-to-video",
+      "hash": "d71ca10d1f7e8ffc3a89eabeb829b9675b7f0d5a8db21bfe18fcb59db2853474"
+    },
+    {
+      "model": "studio/native/vidu/viduq3-turbo/text-to-video",
+      "hash": "ae9683ee4cd19ebfb4d34f1ddd59cd0f89341075864d19248e4a828e27566e71"
+    },
+    {
+      "model": "studio/native/vidu/viduq3-turbo/image-to-video",
+      "hash": "37b63b67408a18f85b8ead8241df37b8735c57d4317d91f5598008dd7eddfccc"
+    },
+    {
+      "model": "studio/native/vidu/viduq3-turbo/start-end-to-video",
+      "hash": "b9ecc63cc74f368aced0f284f3dca0e268c506ff36b7871a54c1329dbee3eee6"
+    },
+    {
+      "model": "studio/native/vidu/viduq4-preview/image-to-video",
+      "hash": "985fae31acbb78da3396455524005cd2336083790c68ced4603f3145709abae7"
+    },
+    {
+      "model": "studio/native/stability/stable-image-core",
+      "hash": "f1e036023aeb4e56fea1afd0854d47eecdee256e58d15a946a7ddadfd0fb789b"
+    },
+    {
+      "model": "studio/native/stability/stable-image-ultra",
+      "hash": "e2e398a994babcfbfb440ebdfdd54fd73f90e05b214c9abab6943fbbd5741e93"
+    },
+    {
+      "model": "studio/native/stability/stable-audio-2.5",
+      "hash": "204144dd847ac53b788f3d0fda2db5fde84917b128d320e3c4e6b842a4c0ae3c"
+    },
+    {
+      "model": "studio/media/fal/kling/v4/text-to-image",
+      "hash": "85d496364c222b18ceba23afb120d65ca770d1b1bca715c6bca1c6b2a3884ffb"
+    },
+    {
+      "model": "direct/replicate/wan-3.0",
+      "hash": "a1aa7ea7281fb433194ddf31b2e0fd207a12a4391373b53979f70a619a21202b"
+    },
+    {
+      "model": "direct/replicate/wan-3.0-prime",
+      "hash": "bcfceb658502ec2d7b000e55a6a22d1088407a1a1a777b81cc79aee7baf48b68"
+    },
+    {
+      "model": "direct/replicate/kling-4.0",
+      "hash": "de4dddf1c6a78aca11f5a322b99598766559b2625b8e4ad641ec2dcaf3388461"
+    },
+    {
+      "model": "direct/replicate/kling-4.0-flash",
+      "hash": "87b9fba7f03959d6826178da9d0bc051244500a9c3874e0fd47bcf151b789907"
+    },
+    {
+      "model": "direct/replicate/dreamactor-m2.0",
+      "hash": "a001a5481b0bd9bf1c839d557d875dc7ed4240e4e0566ae30ab62e24afd1b9d6"
+    },
+    {
+      "model": "direct/replicate/kling-3.0-motion-control",
+      "hash": "618765a192d5b7db9f5f3b16223219732c27fd380c404651926ca4cd47acf4f7"
+    },
+    {
+      "model": "direct/replicate/seedance-2.0",
+      "hash": "76850dd5b4244c8e9dbdbe4c1b162c0413472ad706fee6f578fc48a2e8fcdac2"
+    },
+    {
+      "model": "direct/replicate/seedance-2.0-fast",
+      "hash": "d4c8b8eff152f4f400b1f54176f577c8d75c542466a2e99fcfd61233fa2ad052"
+    },
+    {
+      "model": "direct/replicate/seedance-2.5",
+      "hash": "f0268b8469789a993be2ec4a5d28d21d0b82c4c6e0910c1c918f24c8859ae0f5"
+    },
+    {
+      "model": "direct/replicate/gemini-omni-1.2-flash",
+      "hash": "1b681243e5a196c39383f285054ed587b81e47518e60f7c51c35fc6ceb6e5d2f"
+    },
+    {
+      "model": "direct/replicate/runway-gen-4.5",
+      "hash": "9275ec6d571666b71615f9b55b1790652c6b2f2956d824250cf6462f8428ed57"
+    },
+    {
+      "model": "direct/replicate/veo-3.1-fast",
+      "hash": "fa8c245b72689634d3a2f9af454d6c32846d7b245d0a345897f654408c7ad5ae"
+    },
+    {
+      "model": "direct/replicate/wan-2.7-image",
+      "hash": "e17aef35ae7d5cf842061c58bf5c6e843b132977db4537e60a6203af3783a9fd"
+    },
+    {
+      "model": "direct/replicate/wan-2.7-image-pro",
+      "hash": "73d90c770e7f66949e6f8dc3f84fd8473a4c77fb1e367966e912d332a330f5a7"
+    },
+    {
+      "model": "direct/replicate/qwen-image-3.0",
+      "hash": "70f8d33c13ff9be8c1e7f0deefa9f764a4ea8a1d78db934bad503fe522a53078"
+    },
+    {
+      "model": "direct/replicate/qwen-image-3.0-pro",
+      "hash": "df8b63ae82f32e222c420b3a98c7abbd24362511c2adecb527d28dadc2b03880"
+    },
+    {
+      "model": "direct/replicate/krea-2-medium",
+      "hash": "b5f187d36d360a25d2a117c8663842a275e7ee9ed83605ee32bbfd7c2f193e20"
+    },
+    {
+      "model": "direct/replicate/krea-2-large",
+      "hash": "c549029c2af7f9028de767040603a70d70168e3be151df3d964275eecc008363"
+    },
+    {
+      "model": "direct/replicate/krea-3",
+      "hash": "3c52a68d89cc4aa9b2155445e3298c53a8da4eea6e414a459045636a2d8f115a"
+    },
+    {
+      "model": "direct/replicate/recraft-v4-svg",
+      "hash": "255682e6ef9bf48eecb490f2eb0e41ef5a9bda54824628a649e219ba24d01002"
+    },
+    {
+      "model": "direct/replicate/recraft-v4-pro-svg",
+      "hash": "5c762a4744f277c7df7e33c71092696a36faec5215764368925e9d9ed3cf361b"
+    },
+    {
+      "model": "direct/replicate/nano-banana-2",
+      "hash": "46fdae25cc2b56bc2715fbf0072988252c293d573253323ed158cb56fc976829"
+    },
+    {
+      "model": "direct/replicate/nano-banana-pro",
+      "hash": "16ef34ec4a1fd3d628d166f0ccacdce4f67841173207eefcc4c39d49e0165803"
+    },
+    {
+      "model": "direct/replicate/gpt-image-2.6-sunburst",
+      "hash": "3b7a09176e8ccd164efd0b6f28b130f731fcc812f3ba685552b6332246cc9170"
+    },
+    {
+      "model": "direct/replicate/gpt-image-2.6-flare",
+      "hash": "873add5207085b76d28971bc8fed1d99ae21bd046da71242b9231242c0fdb347"
+    },
+    {
+      "model": "direct/replicate/seedream-5-lite",
+      "hash": "fe6d094a6f15f6cac40303544915d185d508ad4f566d110afae6cc0652766416"
+    },
+    {
+      "model": "direct/replicate/grok-imagine-image",
+      "hash": "c28865b5eeb365d082ca534da027c478d5ef609c41b4bf8ef56338d3d9c7e2c6"
+    },
+    {
+      "model": "direct/replicate/lyria-3.5",
+      "hash": "50b069b294b9f9bb907c944750eb12b26644f45a174d91dac30590b416d2871c"
+    },
+    {
+      "model": "direct/replicate/inworld-tts-2",
+      "hash": "f2b4682ef2fb7db05d9ea69c5bb5ea2518bb55d96077e2d9ef17cc37a1b654c4"
+    },
+    {
+      "model": "direct/replicate/grok-tts",
+      "hash": "e4efda51df249974aecf5c75e0c630f8c8ff32bff2e969fe9716abaaa74b7ad3"
+    },
+    {
+      "model": "direct/vidlab/seedance-2.5",
+      "hash": "efe5b7c065ff5d7dba30c4ba8cf99be628203692d02c7ade54ff47c8c62481ee"
+    },
+    {
+      "model": "direct/higgsfield/seedance-2.5",
+      "hash": "d544cdc625311b03c77f3f13e85a88ea5dbfce5d02209e1446103650b0cdd758"
+    },
+    {
+      "model": "direct/kie/seedance-2.5",
+      "hash": "8ab53ba6e882ee6109a61bcd5c886ea8e2b6f5978ef87a68909b1ad36573a968"
+    },
+    {
+      "model": "direct/piapi/seedance-2.5",
+      "hash": "b8240b7502feced0cb39b9abf8c45e68485862a1951c41052c1eda186a8852e4"
+    },
+    {
+      "model": "direct/revana/seedance-2.5",
+      "hash": "43e2d94721b827b2a461e458ceccda654bc590aab853a4aa4601d0bbc2ad6b8e"
+    },
+    {
+      "model": "studio/higgsfield/sand/magi-2/text-to-video",
+      "hash": "76f8ac30c636f1262923f8203866599eb7c01931a7d9e8eec72535b0f8e31f8c"
+    },
+    {
+      "model": "studio/wavespeed/sand-ai/magi-2/text-to-video",
+      "hash": "4944044945c34f2d2ff7ebfa9d62bc55e4c8e4108e6b5c52b95d3fa91c71e56a"
+    },
+    {
+      "model": "studio/kie/magi-2/text-to-video",
+      "hash": "a2644ca881bd65e57d0115964503176b4c2076727a31a90e367947a2b90f37d6"
+    },
+    {
+      "model": "studio/nanoapi/magi-2.0",
+      "hash": "a3c0b917c7ddc7151afe44d9e07d024c14a3fc6e388bd2fa546ad041698eaa8c"
+    },
+    {
+      "model": "studio/revana/magi-2",
+      "hash": "be0ada2ae0e65c185e25db49268eb7e6fe698c4e89e5fe8cbcd330209772f080"
     }
   ],
   "numeric": {

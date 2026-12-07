@@ -154,10 +154,35 @@ impl Miner<'_> {
                 && info["status"] == "running",
             "unapproved_running_compose",
         )?;
+        let seedance_providers = pending["request"]["compose_file"]["allowed_envs"]
+            .as_array()
+            .is_some_and(|keys| {
+                keys.iter().any(|key| {
+                    matches!(
+                        key.as_str(),
+                        Some(
+                            "VIDLAB_API_KEY"
+                                | "HF_CREDENTIALS"
+                                | "KIE_API_KEY"
+                                | "PIAPI_API_KEY"
+                                | "REVANA_API_KEY"
+                        )
+                    )
+                })
+            });
+        let media_providers = pending["request"]["compose_file"]["allowed_envs"]
+            .as_array()
+            .is_some_and(|keys| {
+                keys.iter()
+                    .any(|key| key == "VIDU_API_KEY" || key == "STABILITY_API_KEY")
+            });
+        let magi_providers = pending["request"]["compose_file"]["allowed_envs"]
+            .as_array()
+            .is_some_and(|keys| keys.iter().any(|key| key == "NANOAPI_API_KEY"));
         let response = self.api(
             c,
             "worker-update",
-            json!({"providerEnvironment":"native-v4"}),
+            json!({"providerEnvironment":"native-v4","mediaProviders":media_providers || seedance_providers || magi_providers,"seedanceProviders":seedance_providers || magi_providers,"magiProviders":magi_providers}),
         )?;
         need(
             ["available", "current"].contains(&response["update"]["state"].as_str().unwrap_or("")),
@@ -480,7 +505,7 @@ impl Miner<'_> {
                 if automatic {
                     json!({})
                 } else {
-                    json!({"providerEnvironment":"native-v4"})
+                    json!({"providerEnvironment":"native-v4","mediaProviders":true,"seedanceProviders":true,"magiProviders":true})
                 },
             )?;
             let update = &discovery["update"];
@@ -519,7 +544,7 @@ impl Miner<'_> {
             }
             if c.invitation["composeHash"] == inv["composeHash"] {
                 need(
-                    self.target(&c, false)?["compose_hash"] == inv["composeHash"],
+                    self.approved_target(&c)?["compose_hash"] == inv["composeHash"],
                     "update_target_mismatch",
                 )?;
                 return Ok(
@@ -536,10 +561,10 @@ impl Miner<'_> {
                 .contains(&c.deployment["phase"].as_str().unwrap_or("")),
                 "update_not_ready",
             )?;
-            need(
-                self.target(&c, false)?["status"] == "running",
-                "worker_not_running",
-            )?;
+            let info = self.approved_target(&c)?;
+            need(info["status"] == "running", "worker_not_running")?;
+            self.cloud(&c)?
+                .deployment_encryption_key(&info, &c.deployment)?;
             let status = self.api(&c, "status", json!({}))?;
             need(
                 status["appId"] == c.deployment["appId"]
@@ -825,7 +850,7 @@ impl Miner<'_> {
                         && self.ensure_ready(&c, &status).is_ok()
                         && at > after
                         && status["sessionExpires"].as_i64().is_some_and(|t| t > now())
-                        && observe!(self.target(&c, false))["status"] == "running";
+                        && observe!(self.approved_target(&c))["status"] == "running";
                     if !admitted {
                         if wait(stage) {
                             continue;
@@ -907,7 +932,7 @@ impl Miner<'_> {
                         "post_restart_attestation_required",
                     ));
                     observe!(need(
-                        observe!(self.target(&c, false))["status"] == "running",
+                        observe!(self.approved_target(&c))["status"] == "running",
                         "worker_not_running",
                     ));
                     if flow["restoreAccepting"] == true {

@@ -9,11 +9,14 @@ config/*
 !config/models.json
 !config/provider-expansion.json
 !config/native-media.json
+!config/mai-image-27.json
 !config/ltx25-models.json
 !config/h3-image.json
 !config/asian-providers.json
 !config/wavespeed-models.json
 !config/native-schema-models.json
+!config/replicate-models.json
+!config/vidu-stability-models.json
 !config/gpt-image-26.json
 !config/google-models.json
 !config/google-capabilities.json

@@ -29,7 +29,9 @@ pub fn rejected(code: &str) -> Option<&'static str> {
         | "pika_capacity_limited"
         | "wavespeed_capacity_limited"
         | "minimax_capacity_limited" => Some("provider_capacity_limited"),
-        "provider_key_required" => Some("provider_key_required"),
+        "provider_key_required" | "foundry_deployment_required" | "invalid_foundry_credentials" => {
+            Some("provider_key_required")
+        }
         // Catalog refusal happens before any paid provider request.
         "provider_model_unavailable" => Some("provider_model_unavailable"),
         "vivix_content_rejected"
@@ -80,6 +82,9 @@ pub fn rejected(code: &str) -> Option<&'static str> {
         | "invalid_reference_duration"
         | "invalid_reference_dimensions"
         | "reference_integrity_mismatch"
+        | "google_file_mime_mismatch"
+        | "google_file_size_mismatch"
+        | "google_file_sha256_mismatch"
         | "reference_count_mismatch"
         | "unsupported_model_version" => Some("provider_invalid_request"),
         _ => None,
@@ -118,7 +123,15 @@ pub fn pika_http_error(status: u16, bytes: &[u8]) -> crate::Error {
 /// Hosts whose 4xx error bodies are read for a refusal code. The failure code
 /// itself still comes from the status (or the provider-specific parsers above).
 pub const PROVIDER_ERROR_HOSTS: &[&str] = &[
+    "api.vidu.com",
+    "vidlab.ai",
+    "api.revana.si",
+    "api.higgsfield.ai",
+    "api.kie.ai",
+    "api.piapi.ai",
+    "api.stability.ai",
     "api.wavespeed.ai",
+    "api.nanoapi.ai",
     "openrouter.ai",
     "api.openai.com",
     "api.x.ai",
@@ -149,8 +162,15 @@ pub fn with_body_provider_error(
     bytes: &[u8],
     secrets: &[String],
 ) -> crate::Error {
+    let http_status = (400..=599).contains(&status).then_some(status);
     if bytes.len() > 64000 {
-        return error;
+        return error.with_provider_error(http_status.map(|status| {
+            crate::provider_error::ProviderError {
+                http_status: Some(status),
+                truncated: true,
+                ..Default::default()
+            }
+        }));
     }
     let parsed = serde_json::from_slice::<serde_json::Value>(bytes).ok();
     let value = parsed
@@ -172,9 +192,13 @@ pub fn with_body_provider_error(
     } else {
         None
     };
-    error
-        .with_refusal(refusal)
-        .with_provider_error(crate::provider_error::extract(&value, secrets))
+    let mut detail = crate::provider_error::extract(&value, secrets);
+    if let Some(status) = http_status {
+        detail
+            .get_or_insert_with(crate::provider_error::ProviderError::default)
+            .http_status = Some(status);
+    }
+    error.with_refusal(refusal).with_provider_error(detail)
 }
 
 /// Only the documented account-lock billing response is safe to fail over.

@@ -11,6 +11,8 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::path::Path;
+pub(crate) const MAX_OFFER_BATCH: usize = 512;
+
 pub const PENDING: &str = "Waiting for automatic workload attestation. No working provider key was released. Hosting continues until stopped. Run everycli status; once online with accepted attestation, run everycli activate.";
 
 fn attestation_ready(status: &Value, at: i64) -> Result<()> {
@@ -323,6 +325,7 @@ impl Miner<'_> {
                 "resume",
                 "offer",
                 "offer-batch",
+                "offer-preview",
                 "automatic-offers",
                 "automatic-offers-preview",
                 "automatic-offers-policy",
@@ -363,6 +366,8 @@ impl Miner<'_> {
             // finite deadline; a timed-out policy save is never replayed.
             r.timeout = 30;
         }
+        let scoped_offer_reply = action == "offer-preview"
+            || (matches!(action, "offer" | "offer-batch") && payload["compact"] == true);
         let mut auth_body = Value::Null;
         if [
             "status",
@@ -391,8 +396,22 @@ impl Miner<'_> {
                 ]
                 .contains(&payload["providerEnvironment"].as_str().unwrap_or(""))
             {
-                url.query_pairs_mut()
-                    .append_pair("providerEnvironment", s(&payload["providerEnvironment"])?);
+                let mode = s(&payload["providerEnvironment"])?;
+                let mut query = url.query_pairs_mut();
+                query.append_pair("providerEnvironment", mode);
+                if mode == "native-v4" {
+                    // Older coordinators still see the compatible native-v4/Foundry mode.
+                    query.append_pair("foundry", "1");
+                    if payload["seedanceProviders"] == true {
+                        query.append_pair("seedanceProviders", "1");
+                    }
+                    if payload["magiProviders"] == true {
+                        query.append_pair("magiProviders", "1");
+                    }
+                    if payload["mediaProviders"] == true {
+                        query.append_pair("mediaProviders", "1");
+                    }
+                }
             }
             if action == "jobs" {
                 crate::job_history::validate_query(&payload)?;
@@ -430,8 +449,8 @@ impl Miner<'_> {
                 && out["action"] == action
                 && out["minerId"] == c.invitation["minerId"]
                 && (n(&out["at"])? - now()).abs() < 30000
-                && n(&out["activeJobs"])? >= 0
-                && out["draining"].is_boolean(),
+                && (scoped_offer_reply
+                    || (n(&out["activeJobs"])? >= 0 && out["draining"].is_boolean())),
             "invalid_coordinator_response",
         )?;
         Ok(out)
@@ -517,6 +536,18 @@ impl Miner<'_> {
         need(allowed, "unapproved_running_compose")?;
         Ok(info)
     }
+
+    /// Starting work or loading credentials needs the approved guest OS as
+    /// well as the exact app and compose. The cloud readback is an additional
+    /// check. Admission still requires a verified TEE quote.
+    pub(crate) fn approved_target(&self, c: &Context) -> Result<Value> {
+        let info = self.target(c, false)?;
+        need(
+            workload_os_matches(&info, &c.invitation) != Some(false),
+            "unapproved_running_os",
+        )?;
+        Ok(info)
+    }
     pub fn status(&self) -> Result<Value> {
         let c = match self.load(false) {
             Ok(c) => c,
@@ -527,6 +558,7 @@ impl Miner<'_> {
         let mut out = json!({"minerId":inv["minerId"],"network":inv["network"],"netuid":inv["netuid"],"release":inv["release"],"phase":d["phase"].as_str().unwrap_or("not_deployed"),"appId":d["appId"],"invitationExpired":n(&inv["expiresAt"])?<=now()});
         out["label"] = self.state.read("label", true)?["name"].clone();
         out["signedVmName"] = inv["request"]["name"].clone();
+        out["signedOsImage"] = inv["request"]["image"].clone();
         let auth = &c.credentials["WORKER_AUTH"]["certificate"]["value"];
         if !auth.is_null() {
             out["authorization"] = json!({"expiresAt":auth["expiresAt"],"nonExpiring":auth["kind"]=="everyframe-hotkey-delegation-v2","remainingDays":auth["expiresAt"].as_i64().map(|x|(x-now()).max(0)/86400000),"migration":"For a legacy authorization, run everycli reconnect with the same hotkey, then everycli apply-api-keys once. New authorizations do not expire."});
@@ -542,7 +574,11 @@ impl Miner<'_> {
         if !d["appId"].is_null() && !c.credentials["PHALA_CLOUD_API_KEY"].is_null() {
             match self.target(&c, true) {
                 Ok(v) => {
-                    out["cloud"] = json!({"status":v["status"],"composeHash":v["compose_hash"]})
+                    out["cloud"] = json!({
+                        "status":v["status"],
+                        "composeHash":v["compose_hash"],
+                        "osMatchesSigned":workload_os_matches(&v, inv)
+                    })
                 }
                 Err(e) => {
                     out["cloudError"] = json!({"code":e.0,"message":crate::diagnostics::message(e.0).unwrap_or_else(|| e.0.into())})
@@ -731,7 +767,7 @@ impl Miner<'_> {
             Err(e) => add("Coordinator", false, e.0),
         };
         progress("Checking your worker in Phala Cloud…");
-        let workload = self.target(&c, false);
+        let workload = self.approved_target(&c);
         let cloud_status = workload
             .as_ref()
             .ok()
@@ -942,6 +978,27 @@ impl Miner<'_> {
     ) -> Result<Value> {
         self.offer_batch_inner(models, None, false, true, confirm)
     }
+    fn offer_preview(&self, c: &Context, models: &[&str]) -> Result<Value> {
+        match self.api(c, "offer-preview", json!({"models":models})) {
+            Ok(preview) => {
+                let rows = preview["offers"]
+                    .as_array()
+                    .ok_or(Error("invalid_coordinator_response"))?;
+                need(
+                    rows.len() == models.len()
+                        && rows
+                            .iter()
+                            .zip(models)
+                            .all(|(row, model)| row["model"] == **model),
+                    "invalid_coordinator_response",
+                )?;
+                Ok(preview)
+            }
+            // Older coordinators only expose the signed status read.
+            Err(e) if e.0 == "http_404" => self.api(c, "status", json!({})),
+            Err(e) => Err(e),
+        }
+    }
     fn offer_batch_inner(
         &self,
         models: &str,
@@ -954,7 +1011,7 @@ impl Miner<'_> {
         let unique: std::collections::HashSet<_> = models.iter().copied().collect();
         need(
             !models.is_empty()
-                && models.len() <= 512
+                && models.len() <= MAX_OFFER_BATCH
                 && unique.len() == models.len()
                 && models.iter().all(|m| {
                     !m.is_empty()
@@ -971,7 +1028,7 @@ impl Miner<'_> {
         };
         let _lock = self.state.lock()?;
         let c = self.load(false)?;
-        let status = self.api(&c, "status", json!({}))?;
+        let status = self.offer_preview(&c, &models)?;
         need(
             status["batchOffersSupported"] == true,
             "batch_offers_not_supported",
@@ -1047,15 +1104,17 @@ impl Miner<'_> {
             lines.join("\n")
         ))?;
         // One POST, never retried on an uncertain transport result.
-        let out = self
-            .api(&c, "offer-batch", json!({"offers":changes}))
-            .map_err(|e| {
-                if e.0 == "http_404" {
-                    Error("batch_offer_endpoint_unavailable")
-                } else {
-                    e
-                }
-            })?;
+        let mut payload = json!({"offers":changes});
+        if status["action"] == "offer-preview" {
+            payload["compact"] = json!(true);
+        }
+        let out = self.api(&c, "offer-batch", payload).map_err(|e| {
+            if e.0 == "http_404" {
+                Error("batch_offer_endpoint_unavailable")
+            } else {
+                e
+            }
+        })?;
         let saved = out["offers"]
             .as_array()
             .ok_or(Error("invalid_coordinator_response"))?;
@@ -1091,7 +1150,7 @@ impl Miner<'_> {
         need(!model.is_empty() && model.len() <= 150, "model_required")?;
         let _lock = self.state.lock()?;
         let c = self.load(false)?;
-        let status = self.api(&c, "status", json!({}))?;
+        let status = self.offer_preview(&c, &[model])?;
         let entry = status["offers"]
             .as_array()
             .and_then(|a| a.iter().find(|o| o["model"] == model))
@@ -1133,7 +1192,11 @@ impl Miner<'_> {
         } else {
             confirm("Withdraw this offer? Existing assignments retain their locked price.")?
         };
-        let out=self.api(&c,"offer",json!({"model":model,"discountBp":bp,"active":!withdraw,"expectedRevision":entry["revision"],"pricingHash":entry["pricingHash"]}))?;
+        let mut payload = json!({"model":model,"discountBp":bp,"active":!withdraw,"expectedRevision":entry["revision"],"pricingHash":entry["pricingHash"]});
+        if status["action"] == "offer-preview" {
+            payload["compact"] = json!(true);
+        }
+        let out = self.api(&c, "offer", payload)?;
         let saved = out["offers"]
             .as_array()
             .and_then(|a| a.iter().find(|o| o["model"] == model))
@@ -1228,14 +1291,22 @@ impl Miner<'_> {
                 current["appId"] == "0".repeat(40),
                 "deleted_workload_reconnect_required",
             )?;
-            if current["deploymentRefreshAvailable"] == true {
+            need(
+                matches("[0-9a-f]{64}", &current["composeHash"]),
+                "invalid_coordinator_response",
+            )?;
+            if current["deploymentRefreshAvailable"] == true
+                || current["composeHash"] != c.invitation["composeHash"]
+            {
                 self.reconnect_locked(None, &|_| Ok(()))?;
                 c = self.load(true)?;
-                status = Some(self.api(&c, "status", json!({}))?);
+                let refreshed = self.api(&c, "status", json!({}))?;
                 need(
-                    status.as_ref().unwrap()["appId"] == "0".repeat(40),
-                    "deployment_binding_mismatch",
+                    refreshed["appId"] == "0".repeat(40)
+                        && refreshed["composeHash"] == c.invitation["composeHash"],
+                    "reconnect_target_mismatch",
                 )?;
+                status = Some(refreshed);
             }
         }
         let inv = &c.invitation;
@@ -1260,9 +1331,7 @@ impl Miner<'_> {
             need(status["activeJobs"] == 0, "active_jobs")?;
         }
         let cloud = self.cloud(&c)?;
-        let offer = self.hosting(&c, limit)?;
         let images = cloud.catalog("/os-images")?;
-        let current = cloud.catalog("/cvms/paginated")?;
         need(
             os_listed(&images, inv),
             if replacing {
@@ -1271,6 +1340,8 @@ impl Miner<'_> {
                 "os_catalog_changed"
             },
         )?;
+        let offer = self.hosting(&c, limit)?;
+        let current = cloud.catalog("/cvms/paginated")?;
         need(
             !current["items"]
                 .as_array()
@@ -1285,8 +1356,9 @@ impl Miner<'_> {
         )?;
         encrypt(inv, &c.credentials, &"11".repeat(32), false)?;
         confirm(&format!(
-            "Create {}: compute {}/hour plus 20GB storage. No automatic total spending cap or shutdown. No video generated by this command.",
+            "Create {} on {}: compute {}/hour plus 20GB storage. No automatic total spending cap or shutdown. No video generated by this command.",
             s(&inv["request"]["name"])?,
+            s(&inv["request"]["image"])?,
             usd_rate(&offer["hourly_rate"])
         ))?;
         if replacing && inv["publicOnboarding"] == true {
@@ -1407,17 +1479,11 @@ impl Miner<'_> {
             "activation_not_ready",
         )?;
         self.ensure_ready(&c, &self.api(&c, "status", json!({}))?)?;
-        need(
-            self.target(&c, false)?["status"] == "running",
-            "worker_not_running",
-        )?;
+        let info = self.approved_target(&c)?;
+        need(info["status"] == "running", "worker_not_running")?;
         let cloud = self.cloud(&c)?;
-        let key = cloud.encryption_key(s(&c.deployment["appId"])?, s(&c.deployment["kms"])?)?;
-        need(
-            key["public_key"] == c.deployment["encryptionKey"],
-            "encryption_key_changed",
-        )?;
-        let body = encrypt(&c.invitation, &c.credentials, s(&key["public_key"])?, true)?;
+        let key = cloud.deployment_encryption_key(&info, &c.deployment)?;
+        let body = encrypt(&c.invitation, &c.credentials, &key, true)?;
         confirm(
             "Release provider keys into this verified workload and restart it? Work remains paused until fresh attestation and everycli resume.",
         )?;
@@ -1450,7 +1516,7 @@ impl Miner<'_> {
         state["providerConfigured"] = json!(true);
         self.state.write("deployment", &state)?;
         Ok(
-            json!({"phase":state["phase"],"next":"Wait for fresh post-restart TEE admission, then everycli resume. No generation submitted."}),
+            json!({"ok":true,"phase":state["phase"],"next":"Wait for fresh post-restart TEE admission, then everycli resume. No generation submitted."}),
         )
     }
     pub fn resume(&self, confirm: &dyn Fn(&str) -> Result<()>) -> Result<Value> {
@@ -1466,7 +1532,7 @@ impl Miner<'_> {
         )?;
         let status = self.api(&c, "status", json!({}))?;
         need(
-            self.target(&c, false)?["status"] == "running",
+            self.approved_target(&c)?["status"] == "running",
             "worker_not_running",
         )?;
         self.ensure_ready(&c, &status)?;
@@ -1799,7 +1865,7 @@ impl Miner<'_> {
             .any(|phase| c.deployment["phase"] == *phase),
             "start_not_ready",
         )?;
-        let info = self.target(&c, false)?;
+        let info = self.approved_target(&c)?;
         need(
             ["stopped", "exited"].contains(&s(&info["status"])?),
             "cloud_not_stopped",
@@ -1885,17 +1951,14 @@ impl Miner<'_> {
             compose_hash(&inv["request"]["compose_file"])? == inv["composeHash"],
             "compose_hash_mismatch",
         )?;
-        need(
-            self.target(&c, false)?["status"] == "running",
-            "worker_not_running",
-        )?;
+        let info = self.approved_target(&c)?;
+        need(info["status"] == "running", "worker_not_running")?;
         let cloud = self.cloud(&c)?;
-        let key = cloud.encryption_key(s(&d["appId"])?, s(&d["kms"])?)?;
-        need(
-            key["public_key"] == d["encryptionKey"],
-            "encryption_key_changed",
-        )?;
-        let mut body = encrypt(&inv, &c.credentials, s(&key["public_key"])?, false)?;
+        let key = cloud.deployment_encryption_key(&info, d)?;
+        let mut body = encrypt(&inv, &c.credentials, &key, false)?;
+        // Phala uses env_keys when committing the compose. Preserve the
+        // signed allowlist order so provisioning and boot hash the same file.
+        body["env_keys"] = inv["request"]["compose_file"]["allowed_envs"].clone();
         confirm(
             "Install this signed app-specific release? Drains new work; provider keys disabled until fresh admission/activation.",
         )?;
@@ -1968,13 +2031,22 @@ impl Miner<'_> {
                 && status["activeJobs"] == 0
                 && status["online"] == false
                 && status["attested"] == false
-                && status["composeHash"] == c.invitation["composeHash"],
+                && matches("[0-9a-f]{64}", &status["composeHash"]),
             "preparation_recovery_conflict",
         )?;
         let catalog = self.cloud(c)?.catalog("/cvms/paginated")?;
         let items = catalog["items"]
             .as_array()
             .ok_or(Error("invalid_cloud_response"))?;
+        // A signed release can change while a first deployment is still in
+        // preparation. With an empty workspace there is no CVM to adopt.
+        // Reconnect will verify the fresh deployment before it can be used.
+        if status["composeHash"] != c.invitation["composeHash"] {
+            need(
+                items.is_empty() && status["draining"] == true,
+                "preparation_recovery_conflict",
+            )?;
+        }
         for item in items {
             need(
                 item["name"].is_string() && item["app_id"].is_string(),
@@ -2385,4 +2457,14 @@ pub(crate) fn os_listed(images: &Value, inv: &Value) -> bool {
                 && v["os_image_hash"] == inv["osImageHash"]
         })
     })
+}
+
+pub(crate) fn workload_os_matches(info: &Value, invitation: &Value) -> Option<bool> {
+    // Some older API responses omit the hash. Report that as unknown and
+    // leave the existing TEE admission checks in charge for those responses.
+    info.pointer("/os/os_image_hash")
+        .filter(|value| !value.is_null())
+        .or_else(|| info.get("os_image_hash"))
+        .filter(|value| !value.is_null())
+        .map(|value| value == &invitation["osImageHash"])
 }

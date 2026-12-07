@@ -16,6 +16,25 @@ fn asset(role: &str) -> Value {
     json!({"url":format!("https://api.everyframe.studio/v1/attachment/att_{role}?t={}","a".repeat(32)),"sha256":sha(b"fixture image bytes"),"bytes":19,"mime":"image/jpeg","role":role,"width":720,"height":1280,"durationMs":0})
 }
 #[test]
+fn vivix_w12_hd_preserves_resolution_and_legacy_contract() {
+    for api in ["vivix-w1", "vivix-w1-fast", "vivix-w1-ultrafast"] {
+        let legacy = spec("vivix", api);
+        let (_, body) = studio_video::body(&legacy, &[]).unwrap();
+        assert!(body["jobs"][0].get("resolution").is_none());
+        let mut hd = spec("vivix", &format!("{api}-hd"));
+        let (_, body) = studio_video::body(&hd, &[]).unwrap();
+        assert_eq!(body["jobs"][0]["resolution"], "1080p");
+        hd["input"]["resolution"] = json!("2K");
+        let (path, body) = studio_video::body(&hd, &[]).unwrap();
+        assert_eq!(path, "/v1/videos/jobs");
+        assert_eq!(body["model"], api);
+        assert_eq!(body["jobs"][0]["resolution"], "1440p");
+        assert_eq!(body["jobs"][0]["aspect_ratio"], "9:16");
+        hd["input"]["resolution"] = json!("720p");
+        assert!(studio_video::check(&hd).is_err());
+    }
+}
+#[test]
 fn flux3_max_body_and_reference_contract() {
     let mut s = spec("fal", "blackforestlabs/flux-3-max/text-to-video");
     let (path, b) = studio_video::body(&s, &[]).unwrap();
@@ -421,7 +440,7 @@ fn heygen_omni_vidu_match_their_own_schemas() {
 
 #[test]
 fn renewal_budget_includes_long_studio_jobs() {
-    assert_eq!(models::max_job_ms(), 1_200_000);
+    assert_eq!(models::max_job_ms(), 1_800_000);
     for m in models::STUDIO_MODELS.as_object().unwrap().values() {
         assert!(models::max_job_ms() >= m["deadlineMs"].as_i64().unwrap());
     }
@@ -654,4 +673,27 @@ fn veo31_preserves_expanded_settings_audio_and_frames() {
         s["input"]["duration"] = json!(duration);
         assert!(studio_video::check_with(&s, policy).is_err());
     }
+}
+
+#[test]
+fn magi2_selects_the_endpoint_from_verified_reference_roles() {
+    let mut request = spec("higgsfield", "sand/magi-2/text-to-video");
+    let (path, text) = studio_video::body(&request, &[]).unwrap();
+    assert_eq!(path, "/sand/magi-2/text-to-video");
+    assert_eq!(
+        text,
+        json!({"prompt":"A cinematic product shot","duration":5,"resolution":"1080p","aspect_ratio":"9:16","generate_audio":true,"seed":42})
+    );
+    request["input"]["references"] = json!([asset("first"), asset("last")]);
+    let (path, frames) = studio_video::body(&request, &["first".into(), "last".into()]).unwrap();
+    assert_eq!(path, "/sand/magi-2/image-to-video");
+    assert_eq!(frames["image_url"], "first");
+    assert_eq!(frames["end_image_url"], "last");
+    request["input"]["references"] = json!([asset("image")]);
+    let (path, refs) = studio_video::body(&request, &["ref".into()]).unwrap();
+    assert_eq!(path, "/sand/magi-2/reference-to-video");
+    assert_eq!(refs["image_urls"], json!(["ref"]));
+    assert!(refs.get("image_url").is_none());
+    request["input"]["references"] = json!([asset("first"), asset("image")]);
+    assert!(studio_video::check(&request).is_err());
 }

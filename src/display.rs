@@ -260,6 +260,29 @@ fn history_table(value: &Value) -> String {
         if r["failureReason"].is_string() {
             out.push_str(&format!("Failure: {}\n", text(&r["failureReason"])));
         }
+        let provider_error = &r["providerError"];
+        if let Some(status) = provider_error["httpStatus"]
+            .as_u64()
+            .filter(|s| (400..=599).contains(s))
+        {
+            out.push_str(&format!("Provider HTTP status: {status}\n"));
+        }
+        if provider_error["code"].is_string() {
+            out.push_str(&format!(
+                "Provider code: {}\n",
+                text(&provider_error["code"])
+            ));
+        }
+        if let Some(message) = provider_error["message"].as_str() {
+            let (message, _) = crate::provider_error::clean(message, 4096, &[]);
+            out.push_str("Provider message:\n");
+            for line in message.lines() {
+                out.push_str(&format!("  {line}\n"));
+            }
+        }
+        if provider_error["truncated"] == true {
+            out.push_str("Provider message shortened.\n");
+        }
         if r["progress"]["phase"].is_string() {
             out.push_str(&format!(
                 "Last phase: {}{}\n",
@@ -469,6 +492,22 @@ fn status_table(value: &Value) -> String {
         "detail":if let Some(state) = cloud_state {format!("Cloud state: {state}")} else if !value["cloudError"].is_null() {
             format!("Cloud check failed: {}. Run everycli doctor.", text(&value["cloudError"]["code"]))
         } else {"Not checked from this profile. Use the original management profile; do not redeploy.".into()}}));
+    if let Some(image) = value["signedOsImage"].as_str() {
+        let (state, detail) = match value["cloud"]["osMatchesSigned"].as_bool() {
+            Some(true) => ("PASS", format!("{image} matches the signed deployment.")),
+            Some(false) => (
+                "FAIL",
+                format!(
+                    "Phala reports a different image from the signed {image} deployment. Contact EveryFrame for a reviewed release."
+                ),
+            ),
+            None => (
+                "WARN",
+                format!("Signed OS: {image}. The running OS was not verified by the cloud check."),
+            ),
+        };
+        checks.push(serde_json::json!({"name":"Phala OS","state":state,"detail":detail}));
+    }
     if let Some(list) = value["cloudWorkloads"].as_array().filter(|l| !l.is_empty()) {
         for w in list {
             checks.push(serde_json::json!({"name":"Workload not managed here","state":"WARN",

@@ -350,6 +350,7 @@ fn google_reference_uploads_verify_bytes_before_generation() {
     struct References {
         calls: RefCell<Vec<Request>>,
         tampered: bool,
+        metadata: Value,
     }
     impl Http for References {
         fn bytes(&self, req: Request) -> Result<Vec<u8>> {
@@ -373,7 +374,11 @@ fn google_reference_uploads_verify_bytes_before_generation() {
                         .iter()
                         .any(|(k, v)| k == "x-goog-api-key" && v == "synthetic-key")
                 );
-                json!({"file":{"state":"ACTIVE","name":"files/ref1","uri":"https://generativelanguage.googleapis.com/v1beta/files/ref1","mimeType":"image/jpeg","sizeBytes":"9","sha256Hash":STANDARD.encode(Sha256::digest(b"reference"))}}).to_string().into_bytes()
+                let mut file = json!({"state":"ACTIVE","name":"files/ref1","uri":"https://generativelanguage.googleapis.com/v1beta/files/ref1","mimeType":"image/jpeg","sizeBytes":"9"});
+                file.as_object_mut()
+                    .unwrap()
+                    .extend(self.metadata.as_object().unwrap().clone());
+                json!({"file":file}).to_string().into_bytes()
             } else {
                 let body: Value = serde_json::from_slice(req.body.as_ref().unwrap()).unwrap();
                 assert_eq!(body["input"][0]["content"][0]["type"], "image");
@@ -388,16 +393,69 @@ fn google_reference_uploads_verify_bytes_before_generation() {
     }
     let rows: Vec<Value> =
         serde_json::from_str(include_str!("fixtures/google-flexible.json")).unwrap();
-    for tampered in [false, true] {
+    let digest = Sha256::digest(b"reference");
+    for (tampered, metadata, error) in [
+        (false, json!({"sha256Hash":STANDARD.encode(digest)}), None),
+        (
+            false,
+            json!({"sha256Hash":STANDARD.encode(hex::encode(digest))}),
+            None,
+        ),
+        (
+            false,
+            json!({"mimeType":"image/png"}),
+            Some("google_file_mime_mismatch"),
+        ),
+        (
+            false,
+            json!({"sizeBytes":"8"}),
+            Some("google_file_size_mismatch"),
+        ),
+        (
+            false,
+            json!({"sha256Hash":STANDARD.encode(Sha256::digest(b"incorrect"))}),
+            Some("google_file_sha256_mismatch"),
+        ),
+        (
+            false,
+            json!({"sha256Hash":STANDARD.encode("0".repeat(64))}),
+            Some("google_file_sha256_mismatch"),
+        ),
+        (
+            false,
+            json!({"sha256Hash":"malformed"}),
+            Some("google_file_sha256_mismatch"),
+        ),
+        (true, json!({}), Some("reference_integrity_mismatch")),
+    ] {
         let http = References {
             calls: RefCell::new(vec![]),
             tampered,
+            metadata,
         };
         let mut router = Router::new(&http, json!({"GEMINI_API_KEY":"synthetic-key"}));
         let result = router.submit_before(&rows[0]["spec"], everyframe_miner::now() + 60000);
-        if tampered {
-            assert_eq!(result.unwrap_err().0, "reference_integrity_mismatch");
-            assert!(!http.calls.borrow().iter().any(|r| r.method == "POST"));
+        if let Some(error) = error {
+            assert_eq!(result.unwrap_err().0, error);
+            assert_eq!(
+                everyframe_miner::submission::rejected(error),
+                Some("provider_invalid_request")
+            );
+            assert!(
+                !http
+                    .calls
+                    .borrow()
+                    .iter()
+                    .any(|r| r.url.ends_with("/interactions"))
+            );
+            assert_eq!(
+                http.calls
+                    .borrow()
+                    .iter()
+                    .filter(|r| r.method == "POST")
+                    .count(),
+                usize::from(!tampered)
+            );
         } else {
             assert!(result.unwrap().starts_with("google_ix_"));
         }

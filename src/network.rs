@@ -64,6 +64,7 @@ pub trait Http {
             .collect()
     }
 }
+#[derive(Clone, Copy)]
 pub struct PublicHttp;
 
 fn parallel_reads(
@@ -450,6 +451,8 @@ impl Http for PublicHttp {
                             "/mainnet/v1/miner/automatic-offers-policy",
                             "/v1/miner/automatic-offers-preview",
                             "/mainnet/v1/miner/automatic-offers-preview",
+                            "/v1/miner/offer-preview",
+                            "/mainnet/v1/miner/offer-preview",
                             "/v1/miner/offer-batch",
                             "/mainnet/v1/miner/offer-batch",
                             "/v1/miner/offer",

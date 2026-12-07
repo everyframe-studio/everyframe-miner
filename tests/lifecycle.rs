@@ -593,6 +593,94 @@ fn abandoned_preparation_is_archived_without_cloud_mutation_or_losing_keys() {
 }
 
 #[test]
+fn initial_deploy_refreshes_a_stale_compose_hash_before_phala_provision() {
+    for mismatch_persists in [false, true] {
+        let (mut r, _) = Rig::reconnect_fixture();
+        r.state().write("deployment", &json!({})).unwrap();
+        r.inv["appId"] = Value::Null;
+        let compose = &mut r.inv["request"]["compose_file"];
+        let manifest = compose["docker_compose_file"].as_str().unwrap();
+        compose["docker_compose_file"] = json!(format!("{manifest}\n"));
+        r.inv["composeHash"] = json!(cloud::compose_hash(compose).unwrap());
+        r.status.borrow_mut()["composeHash"] = if mismatch_persists {
+            json!("a".repeat(64))
+        } else {
+            r.inv["composeHash"].clone()
+        };
+        r.status.borrow_mut()["deploymentRefreshAvailable"] = json!(false);
+        r.status.borrow_mut()["appId"] = json!("0".repeat(40));
+        r.calls.borrow_mut().clear();
+        let error = r
+            .miner()
+            .deploy(0.06, &|_| Err(Error("cancelled")))
+            .unwrap_err();
+        assert_eq!(
+            error.0,
+            if mismatch_persists {
+                "reconnect_target_mismatch"
+            } else {
+                "cancelled"
+            }
+        );
+        assert_eq!(
+            r.calls
+                .borrow()
+                .iter()
+                .filter(|(p, _)| p.ends_with("/onboarding/enroll"))
+                .count(),
+            1
+        );
+        assert!(
+            r.calls
+                .borrow()
+                .iter()
+                .all(|(p, _)| !p.starts_with("POST /cvms"))
+        );
+        assert_eq!(r.state().read("deployment", false).unwrap(), json!({}));
+        if !mismatch_persists {
+            assert_eq!(
+                r.state().read("config", false).unwrap()["invitation"]["value"]["composeHash"],
+                r.inv["composeHash"]
+            );
+        }
+    }
+}
+
+#[test]
+fn preparation_recovery_after_compose_hash_change_requires_empty_workspace() {
+    for case in ["empty", "nonempty", "resumed", "missing_hash"] {
+        let r = abandoned_preparation();
+        r.status.borrow_mut()["composeHash"] = json!("e".repeat(64));
+        match case {
+            "nonempty" => r.cvms.borrow_mut().push(json!({
+                "name":"other-vm","app_id":"1".repeat(40)
+            })),
+            "resumed" => r.status.borrow_mut()["draining"] = json!(false),
+            "missing_hash" => r.status.borrow_mut()["composeHash"] = Value::Null,
+            _ => {}
+        }
+        let before = r.state().read("deployment", false).unwrap();
+        let result = r.miner().reconcile();
+        if case == "empty" {
+            assert_eq!(result.unwrap()["phase"], "not_deployed");
+            assert_eq!(
+                r.state().read("deployment-recovery", false).unwrap()[0]["deployment"],
+                before
+            );
+        } else {
+            assert_eq!(result.unwrap_err().0, "preparation_recovery_conflict");
+            assert_eq!(r.state().read("deployment", false).unwrap(), before);
+        }
+        assert!(
+            r.calls
+                .borrow()
+                .iter()
+                .all(|(method, _)| method.starts_with("GET "))
+        );
+    }
+}
+
+#[test]
 fn preparation_recovery_refuses_ambiguity_and_outages_without_changing_journal() {
     for case in 0..10 {
         let r = abandoned_preparation();
@@ -842,13 +930,20 @@ fn reviewed_production_os_versions_are_not_hardcoded_but_dev_gpu_and_tampering_a
     let r = Rig::new();
     for (image, valid) in [
         ("dstack-0.5.12", true),
-        ("dstack-0.6.1", true),
+        ("dstack-0.6.5", true),
         ("dstack-dev-0.5.12", false),
         ("dstack-nvidia-0.5.12", false),
         ("https://evil.invalid/image", false),
     ] {
         let mut inv = r.inv.clone();
         inv["request"]["image"] = json!(image);
+        if image == "dstack-0.6.5" {
+            let result = invitation::validate(&r.sign(&inv), &r.trust, now(), false);
+            assert_eq!(result.unwrap_err().0, "invalid_phala_os_manifest");
+            let compose = &mut inv["request"]["compose_file"];
+            compose["manifest_version"] = json!("3");
+            compose["init_script"] = json!([]);
+        }
         assert_eq!(
             invitation::validate(&r.sign(&inv), &r.trust, now(), false).is_ok(),
             valid,
@@ -858,6 +953,75 @@ fn reviewed_production_os_versions_are_not_hardcoded_but_dev_gpu_and_tampering_a
         unsigned["value"]["request"]["image"] = json!(image);
         assert!(invitation::validate(&unsigned, &r.trust, now(), false).is_err());
     }
+}
+
+#[test]
+fn deploy_checks_and_displays_the_new_signed_phala_os() {
+    let mut r = Rig::new();
+    r.inv["request"]["image"] = json!("dstack-0.6.5");
+    r.inv["osImageHash"] = json!("f".repeat(64));
+    let compose = &mut r.inv["request"]["compose_file"];
+    compose["manifest_version"] = json!("3");
+    compose["init_script"] = json!([]);
+    r.inv["composeHash"] = json!(cloud::compose_hash(compose).unwrap());
+    let mut config = r.state().read("config", false).unwrap();
+    config["invitation"] = r.sign(&r.inv);
+    r.state().write("config", &config).unwrap();
+
+    let prompts = RefCell::new(Vec::new());
+    r.miner()
+        .deploy(0.06, &|prompt| {
+            prompts.borrow_mut().push(prompt.to_owned());
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(prompts.borrow().len(), 1);
+    assert!(prompts.borrow()[0].contains("on dstack-0.6.5"));
+    assert_eq!(
+        r.calls
+            .borrow()
+            .iter()
+            .filter(|(path, _)| path.starts_with("POST ") && path.ends_with("/cvms/provision"))
+            .count(),
+        1
+    );
+    let state = r.state().read("deployment", false).unwrap();
+    assert_eq!(
+        state["provisionResponse"]["os_image_hash"],
+        r.inv["osImageHash"]
+    );
+}
+
+#[test]
+fn externally_changed_os_is_visible_and_blocks_activation_but_allows_shutdown() {
+    let r = Rig::new();
+    r.deploy().unwrap();
+    r.info.borrow_mut()["os"] = json!({"os_image_hash":"f".repeat(64)});
+    let status = r.miner().status().unwrap();
+    assert_eq!(status["signedOsImage"], r.inv["request"]["image"]);
+    assert_eq!(status["cloud"]["status"], "running");
+    assert_eq!(status["cloud"]["osMatchesSigned"], false);
+    assert!(everyframe_miner::cli::result_failed("status", &status));
+    assert!(
+        everyframe_miner::display::render("status", &status)
+            .contains("Phala reports a different image")
+    );
+    let before = r.state().read("deployment", false).unwrap();
+    let error = r
+        .miner()
+        .activate(&|_| panic!("must check the OS before releasing keys"))
+        .unwrap_err();
+    assert_eq!(error.0, "unapproved_running_os");
+    assert_eq!(before, r.state().read("deployment", false).unwrap());
+    assert!(
+        r.calls
+            .borrow()
+            .iter()
+            .all(|(p, _)| !p.starts_with("PATCH "))
+    );
+
+    let stop = r.miner().stop(false, &|_| Ok(())).unwrap();
+    assert_eq!(stop["phase"], "stopping");
 }
 
 #[test]
@@ -2568,11 +2732,23 @@ impl Http for Rig {
         self.calls
             .borrow_mut()
             .push((format!("{} {path}", r.method), self.phase()));
+        if path.ends_with("/v1/miner/offer-preview") {
+            match self.fail.borrow().as_str() {
+                "preview404" => return Err(Error("http_404")),
+                "preview503" => return Err(Error("http_503")),
+                _ => {}
+            }
+        }
         if self.fail.borrow().as_str() == "history404" && path.ends_with("/v1/miner/jobs") {
             return Err(Error("http_404"));
         }
         if self.fail.borrow().as_str() == "batch404" && path.ends_with("/v1/miner/offer-batch") {
             return Err(Error("http_404"));
+        }
+        if self.fail.borrow().as_str() == "discovery503"
+            && path.ends_with("/v1/miner/worker-update")
+        {
+            return Err(Error("http_503"));
         }
         if u.host_str() == Some("entrypoint-finney.opentensor.ai") {
             let result = match body["method"].as_str().unwrap() {
@@ -2788,6 +2964,19 @@ impl Http for Rig {
                 }
             }
             let mut out = status.clone();
+            if action == "offer-preview" {
+                let mut selected = Vec::new();
+                for model in body["models"].as_array().unwrap() {
+                    let row = out["offers"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|r| r["model"] == *model)
+                        .ok_or(Error("model_not_allowed"))?;
+                    selected.push(row.clone());
+                }
+                out = json!({"minerId":out["minerId"],"offers":selected,"batchOffersSupported":out["batchOffersSupported"]});
+            }
             if action == "configuration" {
                 let fresh = self
                     .recovered
@@ -2826,14 +3015,29 @@ impl Http for Rig {
                 json!({"items":[{"name":"dstack-0.5.12","is_dev":false,"requires_gpu":false,"os_image_hash":"e".repeat(64)},
                     {"name":"dstack-dev-0.5.9","is_dev":true,"requires_gpu":false,"os_image_hash":self.inv["osImageHash"]}]})
             } else {
-                json!({"items":[{"name":"dstack-0.5.9","is_dev":false,"requires_gpu":false,"os_image_hash":self.inv["osImageHash"]}]})
+                json!({"items":[{"name":self.inv["request"]["image"],"is_dev":false,"requires_gpu":false,"os_image_hash":self.inv["osImageHash"]}]})
             }
         } else if path.ends_with("/cvms/paginated") {
             json!({"items":self.cvms.borrow().clone()})
         } else if path.ends_with("/cvms/provision") {
             assert_eq!(self.phase(), "provision_intent");
-            json!({"app_id":self.info.borrow()["app_id"],"compose_hash":self.inv["composeHash"],"os_image_hash":self.recovered.borrow().as_ref().unwrap_or(&self.inv)["osImageHash"],"app_env_encrypt_pubkey":hex::encode(PublicKey::from(&StaticSecret::from([0x11;32])).as_bytes()),"kms_info":{"slug":"test-kms"}})
+            let recovered = self.recovered.borrow();
+            let signed = recovered.as_ref().unwrap_or(&self.inv);
+            assert_eq!(body["image"], signed["request"]["image"]);
+            if body["image"] == "dstack-0.6.5" {
+                assert_eq!(body["compose_file"]["manifest_version"], "3");
+                assert_eq!(body["compose_file"]["init_script"], json!([]));
+            }
+            json!({"app_id":self.info.borrow()["app_id"],"compose_hash":self.inv["composeHash"],"os_image_hash":signed["osImageHash"],"app_env_encrypt_pubkey":hex::encode(PublicKey::from(&StaticSecret::from([0x11;32])).as_bytes()),"kms_info":{"slug":"test-kms"}})
         } else if path.contains("/pubkey/") {
+            if path.contains("/kms/phala-prod9/") {
+                return Err(everyframe_miner::phala_error::failure(
+                    409,
+                    br#"{"code":"ERR-12-005","message":"This app is bound to KMS 'phala'"}"#,
+                    None,
+                    &r,
+                ));
+            }
             json!({"public_key":hex::encode(PublicKey::from(&StaticSecret::from([0x11;32])).as_bytes())})
         } else if path.ends_with("/compose_file/provision") {
             assert_eq!(self.phase(), "update_provision_intent");
@@ -2860,6 +3064,11 @@ impl Http for Rig {
                 json!({"status":"in_progress","allowed_envs_changed":false})
             } else if path.ends_with("/compose_file") {
                 assert_eq!(self.phase(), "update_commit_intent");
+                let signed = &self.state().read("deployment", false).unwrap()["pendingInvitation"];
+                assert_eq!(
+                    body["env_keys"], signed["value"]["request"]["compose_file"]["allowed_envs"],
+                    "Phala must commit the environment in the signed order"
+                );
                 json!({})
             } else {
                 assert_eq!(self.phase(), "commit_intent");
@@ -3291,6 +3500,82 @@ fn managed_keys_survive_init_and_only_apply_after_confirmation_and_idle_drain() 
     r.status.borrow_mut()["attestation"]["at"] = json!(now() + 1000);
     assert!(r.miner().resume(&|_| Ok(())).is_ok());
 }
+
+#[test]
+fn apply_api_keys_uses_the_original_app_key_after_phala_rotates_its_kms_slug() {
+    for metadata in ["current", "legacy", "key_endpoint"] {
+        let r = Rig::new();
+        r.staged_update(true, true);
+        let mut deployment = r.state().read("deployment", false).unwrap();
+        deployment["kms"] = json!("phala-prod9");
+        r.state().write("deployment", &deployment).unwrap();
+        r.info.borrow_mut()["kms_type"] = json!("phala");
+        match metadata {
+            "current" => {
+                r.info.borrow_mut()["kms_info"] =
+                    json!({"encrypted_env_pubkey":deployment["encryptionKey"]});
+            }
+            "legacy" => {
+                r.info.borrow_mut()["encrypted_env_pubkey"] = deployment["encryptionKey"].clone();
+            }
+            _ => {}
+        }
+        everyframe_miner::onboarding::save_keys(
+            &r.state(),
+            &json!({"FAL_KEY":"new-provider-key-after-os-migration"}),
+            None,
+        )
+        .unwrap();
+        let installed = r.miner().apply_api_keys(&|_| Ok(())).unwrap();
+        assert_eq!(installed["phase"], "awaiting_readmission");
+        assert!(!everyframe_miner::cli::result_failed(
+            "apply-api-keys",
+            &installed
+        ));
+        assert_eq!(r.envs.borrow().len(), 1);
+        assert!(
+            r.envs.borrow()[0]
+                .to_string()
+                .contains("new-provider-key-after-os-migration")
+        );
+        let calls = r.calls.borrow();
+        let lookups = calls
+            .iter()
+            .filter(|(path, _)| path.contains("/pubkey/"))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            lookups.len(),
+            if metadata == "key_endpoint" { 2 } else { 0 }
+        );
+        if metadata == "key_endpoint" {
+            assert!(lookups[0].0.contains("/kms/phala-prod9/"));
+            assert!(lookups[1].0.contains("/kms/phala/"));
+        }
+        drop(calls);
+        assert!(r.miner().resume(&|_| panic!()).is_err());
+    }
+}
+
+#[test]
+fn changed_app_encryption_key_blocks_key_apply_and_worker_update_before_draining() {
+    let r = Rig::new();
+    r.staged_update(true, true);
+    r.info.borrow_mut()["kms_info"] = json!({"encrypted_env_pubkey":"2a".repeat(32)});
+    let miner = r.miner();
+    let expect_preflight_error = |error: Error| assert_eq!(error.0, "encryption_key_changed");
+    expect_preflight_error(miner.apply_api_keys(&|_| panic!()).unwrap_err());
+    for check in [true, false] {
+        expect_preflight_error(
+            miner
+                .worker_update_with_wait(check, &|_| panic!(), &|_| {}, &|_| panic!())
+                .unwrap_err(),
+        );
+    }
+    assert!(r.mutations().is_empty());
+    assert_eq!(r.phase(), "running");
+    assert_eq!(r.status.borrow()["draining"], false);
+    assert!(r.state().read("worker-update", true).unwrap().is_null());
+}
 #[test]
 fn ambiguous_cloud_mutations_keep_durable_intents() {
     for (path, phase) in [
@@ -3422,7 +3707,12 @@ fn unavailable_offer_pricing_has_actionable_error_without_changing_discounts() {
                     .unwrap()
                     .contains("coordinator needs to refresh")
             );
-            assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+            assert!(
+                r.calls
+                    .borrow()
+                    .iter()
+                    .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+            );
             assert!(
                 r.status.borrow()["offers"]
                     .as_array()
@@ -3533,7 +3823,12 @@ fn provider_enable_rejects_bad_saved_discounts_and_does_not_retry_uncertain_post
                 .offer_batch_preserving("fixture/video", &|_| panic!("must fail before review"))
                 .is_err()
         );
-        assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+        assert!(
+            r.calls
+                .borrow()
+                .iter()
+                .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+        );
     }
     let r = Rig::new();
     r.status.borrow_mut()["batchOffersSupported"] = json!(true);
@@ -3601,7 +3896,7 @@ fn batch_endpoint_404_is_actionable_and_never_retries_or_falls_back_to_partial_o
     assert_eq!(reviews.get(), 1);
     let calls = r.calls.borrow();
     assert_eq!(calls.len(), 2);
-    assert!(calls[0].0.starts_with("GET ") && calls[0].0.ends_with("/v1/miner/status"));
+    assert!(calls[0].0.ends_with("/v1/miner/offer-preview"));
     assert!(calls[1].0.starts_with("POST ") && calls[1].0.ends_with("/v1/miner/offer-batch"));
     assert!(!calls.iter().any(|c| c.0.ends_with("/v1/miner/offer")));
     assert_eq!(r.status.borrow()["offers"], before_offers);
@@ -3634,7 +3929,12 @@ fn batch_decline_changed_quotes_and_uncertain_posts_are_not_retried() {
         questions.borrow()[1],
         "same reference price with a changed schedule needs review"
     );
-    assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+    assert!(
+        r.calls
+            .borrow()
+            .iter()
+            .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+    );
     *r.fail.borrow_mut() = "offer-batch".into();
     r.calls.borrow_mut().clear();
     assert_eq!(
@@ -3682,7 +3982,12 @@ fn batch_input_and_legacy_coordinator_fail_without_mutations_and_jobs_are_read_o
     r.status.borrow_mut()["jobsByModel"] =
         json!([{"model":"fixture/video","completed":42,"active":0,"failed":1,"cancelled":0}]);
     assert_eq!(r.miner().jobs().unwrap()["jobsByModel"][0]["completed"], 42);
-    assert!(r.calls.borrow().iter().all(|c| c.0.starts_with("GET ")));
+    assert!(
+        r.calls
+            .borrow()
+            .iter()
+            .all(|c| c.0.starts_with("GET ") || c.0.ends_with("/v1/miner/offer-preview"))
+    );
 }
 
 #[test]
@@ -4572,6 +4877,31 @@ fn reordered_update() -> (Rig, Value) {
 }
 
 #[test]
+fn unavailable_worker_update_discovery_leaves_the_running_worker_untouched() {
+    let r = Rig::new();
+    r.staged_update(true, true);
+    *r.fail.borrow_mut() = "discovery503".into();
+    for check in [true, false] {
+        assert_eq!(
+            r.miner()
+                .worker_update_with_wait(check, &|_| panic!(), &|_| {}, &|_| panic!())
+                .unwrap_err()
+                .0,
+            "http_503"
+        );
+    }
+    assert!(
+        r.calls
+            .borrow()
+            .iter()
+            .all(|(path, _)| path.starts_with("GET "))
+    );
+    assert!(r.state().read("worker-update", true).unwrap().is_null());
+    assert_eq!(r.status.borrow()["draining"], false);
+    assert_eq!(r.phase(), "running");
+}
+
+#[test]
 fn reordered_environment_continue_uses_reconciled_journal_without_repeating_update() {
     for reconcile_first in [false, true] {
         let (r, corrected) = reordered_update();
@@ -5079,4 +5409,26 @@ fn automatic_update_status_can_be_read_during_a_locked_manual_update() {
     assert_eq!(state.read("worker-update", false).unwrap(), flow);
     assert_eq!(state.read("config", false).unwrap(), config);
     assert_eq!(state.read("credentials", false).unwrap(), credentials);
+}
+
+#[test]
+fn offer_preview_falls_back_only_for_a_missing_endpoint() {
+    for failure in ["preview404", "preview503"] {
+        let r = Rig::new();
+        *r.fail.borrow_mut() = failure.into();
+        r.calls.borrow_mut().clear();
+        let result = r
+            .miner()
+            .offer("fixture/video", Some("5"), false, &|_| Ok(()));
+        let paths: Vec<_> = r.calls.borrow().iter().map(|(p, _)| p.clone()).collect();
+        if failure == "preview404" {
+            result.unwrap();
+            assert!(paths.iter().any(|p| p.ends_with("/status")));
+            assert_eq!(paths.iter().filter(|p| p.ends_with("/offer")).count(), 1);
+        } else {
+            assert_eq!(result.unwrap_err().0, "http_503");
+            assert_eq!(paths.len(), 1);
+            assert!(paths[0].ends_with("/offer-preview"));
+        }
+    }
 }

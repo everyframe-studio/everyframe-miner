@@ -69,7 +69,7 @@ pub fn render(command: &str) -> String {
         ),
         "reconnect" => (
             "Refresh a saved profile with proof from the same local hotkey. Keeps API keys, label and deployment records. Requires confirmation. Never creates, deletes, starts or updates a VM, changes bids or resumes work.",
-            "  --wallet NAME --hotkey NAME | --hotkey-file FILE\n  The saved registration can supply the signer. Rerun to finish an interrupted reconnect.",
+            "  --wallet NAME --hotkey NAME | --hotkey-file FILE\n  --refresh-encryption-key  Verify and refresh the pin for an attested Phala 0.5.15 app\n  The saved registration can supply the signer. Rerun to finish an interrupted reconnect.",
             "reconnect --wallet my-wallet --hotkey default",
         ),
         "init" => (
@@ -134,7 +134,7 @@ pub fn render(command: &str) -> String {
         ),
         "offer-batch" => (
             "Review and apply multiple offers atomically. Changed pricing or revisions reject the whole batch. No automatic retry.",
-            "  --models ID,ID      Required comma-separated model IDs (up to 256)\n  --discount-pct PCT  0–99.90, up to 2 decimals\n  --keep-discounts    Enable inactive offers at their saved discounts (new models: 0%); active offers stay unchanged\n  --withdraw          Withdraw active selected offers and keep their discounts\n  Choose exactly one of --discount-pct, --keep-discounts or --withdraw.",
+            "  --models ID,ID      Required comma-separated model IDs (up to 512)\n  --discount-pct PCT  0–99.90, up to 2 decimals\n  --keep-discounts    Enable inactive offers at their saved discounts (new models: 0%); active offers stay unchanged\n  --withdraw          Withdraw active selected offers and keep their discounts\n  Choose exactly one of --discount-pct, --keep-discounts or --withdraw.",
             "offer-batch --models minimax/h3-max-turbo/text-to-video,minimax/h3-max/text-to-video --discount-pct 10",
         ),
         "deploy" => (

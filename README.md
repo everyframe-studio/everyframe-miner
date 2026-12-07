@@ -36,6 +36,20 @@ every model in the registry is necessarily available for mining.
 
 ## What's new
 
+v1.3.5 checks for a changed worker configuration before a first deployment. If an earlier attempt stopped at `provision_intent`, run `everycli update` and then `everycli reconcile` in the original profile.
+
+v1.3.2 adds Seedance 2.5 text-to-video support for VidLab, Higgsfield, Kie.ai, PiAPI, and Revana AI. Run `everycli update`, then `everycli worker-update --check` to check for a compatible signed worker. [Release notes](RELEASE-NOTES-v1.3.2.md)
+
+v1.3.0 lets a compatible signed worker handle up to five jobs at once when the coordinator enables parallel scheduling. Each provider account has its own concurrency limit. The UI groups models that need attention and keeps confirmation controls visible during long batch reviews. Run `everycli update`, then `everycli worker-update --check` to check availability for your miner.
+
+v1.2.7 adds direct Vidu and Stability AI routes and expands the WaveSpeedAI catalog. Run `everycli update`. To serve Vidu or Stability AI jobs, install the compatible signed worker when it is offered, add the provider credentials, and review the new routes in Models.
+
+v1.2.6 adds a verified encryption key refresh for existing Phala dstack 0.5.15 workers. Update the CLI, then use `everycli reconnect --refresh-encryption-key` if the worker reports `encryption_key_changed`.
+
+v1.2.5 restores provider key changes and worker updates on existing Phala VMs whose KMS reference changed during an OS migration. Run `everycli update`. If you have saved provider keys awaiting application, run `everycli apply-api-keys` from the same profile, then resume after fresh attestation.
+
+v1.2.4 adds native BytePlus Seedance 2.5 Flash worker support and a fallback for ModelArk Singapore result downloads. Run `everycli update` to update the CLI. BytePlus miners can install the compatible signed worker with `everycli worker-update` when it is offered.
+
 v1.2.2 fixes dashboard polling that could block worker updates while the UI is open. Saved updates keep their Continue/Cancel controls after failed checks, and actions blocked before submission show **Not started**. Run `everycli update`, then reopen `everycli ui`. If an update is unfinished, choose **Worker → Continue worker update**. These dashboard fixes do not require a new worker deployment. v1.2.2 also adds [Veo 3.1 negative prompts](docs/veo-negative-prompts.md) through OpenRouter and Fal; update the compatible worker and explicitly offer the new contracts to serve those jobs.
 
 v1.2.1 adds the expanded OpenRouter Veo 3.1 contract: 4, 6 or 8 seconds, 720p or 1080p, landscape or portrait, audio and first/last frames. Workers already on v1.2.0 can receive it through the signed catalog; review `studio/openrouter/google/veo-3.1` on the Models page to place an offer. See [Veo setup](docs/worker-model-catalog.md#veo-31).
@@ -111,6 +125,11 @@ Reconnect asks before retiring an old binding, needs a proof from the same local
 hotkey and keeps your API keys, offers, discounts and history. It never creates,
 deletes, starts or updates a VM. Afterwards, use **Deploy worker** if the old VM is
 gone. A 401 is separate from a Phala API-token error; check your computer's clock first.
+
+If an attested dstack 0.5.15 worker reports `encryption_key_changed`, run
+`everycli reconnect --refresh-encryption-key` from the existing profile.
+Review the refresh, then apply saved provider keys when you are ready for the VM
+to restart. The refresh verifies the app’s signed Phala key and updates the local pin.
 
 ## Worker failure diagnostics and safe failover
 
@@ -842,11 +861,20 @@ separate steps. The CLI does not initiate payouts.
 | Volcengine Ark (Beijing) | `volcengine` | `VOLCENGINE_API_KEY` |
 | Vivix (direct API) | `vivix` | `VIVIX_API_KEY` |
 | Kling (direct API) | `kling` | `KLING_API_KEY` |
+| Vidu (direct API) | `vidu` | `VIDU_API_KEY` |
+| Stability AI (direct API) | `stability` | `STABILITY_API_KEY` |
+| VidLab | `vidlab` | `VIDLAB_API_KEY` |
+| Higgsfield | `higgsfield` | `HF_CREDENTIALS` (complete key ID and secret, joined by a colon) |
+| Kie.ai | `kie` | `KIE_API_KEY` |
+| PiAPI | `piapi` | `PIAPI_API_KEY` |
+| Revana | `revana` | `REVANA_API_KEY` |
 | Fal | `fal` | `FAL_KEY` |
 | OpenRouter | `openrouter` | `OPENROUTER_API_KEY` |
 | Replicate | `replicate` | `REPLICATE_API_TOKEN` |
 | Pika H3 Flex | `pika` | `PIKA_API_KEY` |
 | WaveSpeedAI | `wavespeed` | `WAVESPEED_API_KEY` |
+
+The VidLab, Higgsfield, Kie.ai, PiAPI, and Revana adapters each support a five-second, landscape Seedance 2.5 text-to-video job. Higgsfield uses 480p and the other four use 720p. These routes require a compatible signed worker and a coordinator catalog that enables them.
 
 Use the key for the provider serving the contract, not just the model's brand.
 For example, a MiniMax model served through Fal uses `FAL_KEY`; the direct
@@ -864,6 +892,24 @@ inspect the available model offers:
 everycli providers  # Reports key presence and permissions, never key values
 everycli offers
 ```
+
+### Sand.ai MAGI-2
+
+MAGI-2 generates 1080p clips lasting 4–30 seconds with audio. In Models or
+`everycli offers`, choose the offer for your provider.
+
+| Provider | Offer ID | Reference media |
+| --- | --- | --- |
+| Higgsfield | `studio/higgsfield/sand/magi-2/text-to-video` | Image, video, audio |
+| WaveSpeedAI | `studio/wavespeed/sand-ai/magi-2/text-to-video` | Image, video, audio |
+| Kie.ai | `studio/kie/magi-2/text-to-video` | Image, video, audio |
+| NanoAPI | `studio/nanoapi/magi-2.0` | Image, video, audio |
+| Revana AI | `studio/revana/magi-2` | Image |
+
+All five also support text prompts and opening and closing frames. Install the
+compatible signed worker, configure your provider credentials under API keys,
+then enable the offer in Models. Higgsfield permits one active MAGI-2 generation
+per account.
 
 ### Pika H3 Flex
 
@@ -918,7 +964,15 @@ reports quantities with up to a 12-hour delay, not verified live USD funds.
 Check packages in the developer console. Explicit billing refusals are handled
 separately from moderation; lost submission responses are never blindly retried.
 
-### Vivix W1
+### Vivix W1.2
+
+The Studio HD contracts support 1080p and 2K for five to fifteen seconds.
+Standard uses `studio/vivix/vivix-w1-hd`, Fast uses
+`studio/vivix/vivix-w1-fast-hd`, and Ultrafast uses
+`studio/vivix/vivix-w1-ultrafast-hd`. Vivix calls 2K `1440p` in its API.
+When your profile offers the compatible signed worker, run
+`everycli worker-update`, then use `everycli offers` to review the HD models
+available to your Vivix account before choosing a bid.
 
 Run `everycli update` first. Updating the CLI does not enable W1 on a deployed worker.
 

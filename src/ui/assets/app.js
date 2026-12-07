@@ -281,32 +281,37 @@ function errorView(err) {
 
 // ---------- confirm dialog ----------
 function confirmDialog(question, title) {
+  const wrap = $("#modal");
+  if (!wrap.hidden) return Promise.resolve(false);
   return new Promise((resolve) => {
-    const wrap = $("#modal");
     const previousFocus = document.activeElement;
-    const input = h("input", { type: "text", placeholder: "yes", autocomplete: "off", "aria-label": "Type yes to continue" });
-    const ok = h("button", { class: "btn primary", disabled: true }, "Continue");
-    const done = (v) => { wrap.hidden = true; wrap.replaceChildren(); $("#app").inert = false; $("#activity").inert = false; document.removeEventListener("keydown", esc); previousFocus?.focus(); resolve(v); };
+    const panel = h("div", { class: "question", role: "region", "aria-label": "Review details", tabindex: "0" }, question);
+    const cancel = h("button", { type: "button", class: "btn", onclick: () => done(false) }, "Cancel");
+    const ok = h("button", { type: "button", class: "btn primary", onclick: () => done(true) }, "Confirm");
+    const controls = [panel, cancel, ok];
+    const done = (approved) => {
+      wrap.hidden = true;
+      wrap.replaceChildren();
+      $("#app").inert = false;
+      $("#activity").inert = false;
+      document.removeEventListener("keydown", esc);
+      (previousFocus?.isConnected ? previousFocus : $("#main")).focus();
+      resolve(approved);
+    };
     const esc = (e) => {
-      if (e.key === "Escape") done(false);
+      if (e.key === "Escape") { e.preventDefault(); done(false); }
       if (e.key === "Tab") {
-        const controls = [...wrap.querySelectorAll("button:not(:disabled), input")];
         const next = controls[(controls.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + controls.length) % controls.length];
-        e.preventDefault(); next?.focus();
+        e.preventDefault(); next.focus();
       }
     };
-    input.addEventListener("input", () => { ok.disabled = input.value.trim().toLowerCase() !== "yes"; });
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !ok.disabled) done(true); });
-    ok.addEventListener("click", () => done(true));
-    wrap.replaceChildren(h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": "Confirm" },
-      h("h2", null, "Please confirm: " + title),
-      h("div", { class: "question" }, question),
-      h("div", { class: "field" }, h("label", null, "Type yes to continue (same as the terminal)"), input),
-      h("div", { class: "row end", style: null }, h("button", { class: "btn", onclick: () => done(false) }, "Cancel"), ok)));
+    wrap.replaceChildren(h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "confirmation-title" },
+      h("h2", { id: "confirmation-title" }, title),
+      panel, h("div", { class: "row end modal-actions" }, cancel, ok)));
     wrap.hidden = false;
     $("#app").inert = true; $("#activity").inert = true;
     document.addEventListener("keydown", esc);
-    input.focus();
+    cancel.focus();
   });
 }
 
@@ -334,10 +339,31 @@ function checksList(checks, withFix = false) {
   }));
 }
 function healthList(checks) {
-  const problems = checks.filter((c) => checkState(c) !== "PASS"), passed = checks.filter((c) => checkState(c) === "PASS");
+  const failedModels = modelHealthProblems(checks);
+  const problems = checks.filter(c => !c.name?.startsWith("Model: ") && checkState(c) !== "PASS");
+  const passed = checks.filter(c => checkState(c) === "PASS");
   return h("div", null,
-    problems.length ? checksList(problems, true) : notice("ok", "All checks pass", null),
+    failedModels.size ? modelHealthSummary(failedModels) : null,
+    problems.length ? checksList(problems, true) : !failedModels.size ? notice("ok", "All checks pass", null) : null,
     passed.length ? h("details", null, h("summary", null, passed.length + " checks passed"), checksList(passed)) : null);
+}
+function modelHealthProblems(checks = value(S.health)?.checks || []) {
+  return new Map(checks.filter(c => c.name?.startsWith("Model: ") && checkState(c) !== "PASS")
+    .map(c => [c.name.slice(7), c]));
+}
+function modelHealthSummary(failures) {
+  const offers = new Map((S.offers?.offers || []).map(row => [row.model, row]));
+  return h("section", { class: "model-health", "aria-labelledby": "model-health-title" },
+    h("div", { class: "row model-health-head" },
+      h("h3", { id: "model-health-title" }, failures.size + (failures.size === 1 ? " model needs attention" : " models need attention")),
+      modelViewLink("Review affected models", "attention", "", { class: "btn small" })),
+    h("ul", { class: "checks" }, [...failures].map(([id, check]) => {
+      const row = offers.get(id);
+      const issue = row ? offerReadinessIssue(row) : null;
+      return h("li", null, h("span", { class: "badge " + checkState(check) }, checkState(check)),
+        h("div", null, h("div", { class: "name", title: id }, row?.name || id),
+          h("div", { class: "detail" }, issue?.[0] || check.message || check.detail)));
+    })));
 }
 // ---------- how to fix a readiness problem ----------
 // Opens the page that fixes a check and briefly highlights the control to use there.
@@ -461,6 +487,15 @@ function workerControls() {
 }
 
 const PROVIDERS = {
+  vidlab: ["VidLab", "Seedance 2.5 text-to-video."],
+  higgsfield: ["Higgsfield", "Seedance 2.5 text-to-video. Enter the complete key ID and secret joined by a colon."],
+  kie: ["Kie.ai", "Seedance 2.5 text-to-video."],
+  piapi: ["PiAPI", "Seedance 2.5 text-to-video."],
+  revana: ["Revana", "Seedance 2.5 and MAGI-2."],
+  nanoapi: ["NanoAPI", "MAGI-2 text, frames, and reference video generation."],
+  vidu: ["Vidu", "Direct Vidu Q3 Turbo and Q4 Preview video generation."],
+  stability: ["Stability AI", "Direct Stable Image and Stable Audio generation."],
+  "azure-foundry": ["Microsoft Azure AI Foundry", "MAI Image 2.7 and Flash from your Microsoft Foundry deployments."],
   alibaba: ["Alibaba Cloud", "Wan 3.0 and Qwen Image 3.0 through Model Studio in Singapore. Use a matching regional DashScope API key."],
   byteplus: ["BytePlus", "Seedance 2.5 and Seedream 5.0 through ModelArk in Singapore. Use your BytePlus API key."],
   volcengine: ["Volcengine", "Seedance 2.5 and Seedream 5.0 through Ark in Beijing. Use your Volcengine Ark API key."],
@@ -486,7 +521,7 @@ const PROVIDERS = {
   "openrouter-billing": ["OpenRouter billing (optional)", "Used only on this computer to show your OpenRouter balance. Never sent to the worker."],
 };
 const providerName = (p) => (PROVIDERS[p] || [p])[0];
-const DIRECT_PROVIDERS = new Set(["ltx", "alibaba", "byteplus", "volcengine", "luma-agents", "openai", "google", "xai", "elevenlabs", "minimax", "bfl", "kling", "pika", "runway", "luma", "vivix"]);
+const DIRECT_PROVIDERS = new Set(["vidu", "stability", "azure-foundry", "ltx", "alibaba", "byteplus", "volcengine", "luma-agents", "openai", "google", "xai", "elevenlabs", "minimax", "bfl", "kling", "pika", "runway", "luma", "vivix"]);
 const compareProviders = (a, b) => Number(!DIRECT_PROVIDERS.has(a)) - Number(!DIRECT_PROVIDERS.has(b))
   || String(providerName(a) || "").localeCompare(String(providerName(b) || ""));
 
@@ -698,7 +733,7 @@ function modelDiscoveryNotice(includeExisting = false) {
 }
 function modelTabs() {
   const availableCount = notOfferedModels().length, newCount = newAvailableModels().length;
-  return h("div", { class: "seg model-tabs", "data-discovery-counts": availableCount + ":" + newCount }, OFFER_FILTERS.map(([f, label]) => h("button", { "data-offer-filter": f, disabled: S.batchBusy, class: S.offerFilter === f ? "on" : "", onclick: () => openModels(f, S.modelProvider, false) }, label,
+  return h("div", { class: "seg model-tabs", "data-discovery-counts": availableCount + ":" + newCount }, OFFER_FILTERS.map(([f, label]) => h("button", { "data-offer-filter": f, "aria-pressed": String(S.offerFilter === f), disabled: S.batchBusy, class: S.offerFilter === f ? "on" : "", onclick: () => openModels(f, S.modelProvider, false) }, label,
     f === "not-offered" ? h("span", { class: "badge neutral", "aria-label": availableCount + " models available to offer" }, availableCount) : null,
     f === "not-offered" && newCount ? h("span", { class: "badge info", "aria-label": newCount + " newly available models" }, newCount + " new") : null)));
 }
@@ -708,7 +743,7 @@ function patchModelDiscovery() {
   if (!table) return;
   const tabs = $(".model-tabs");
   if (tabs?.dataset.discoveryCounts === notOfferedModels().length + ":" + newAvailableModels().length) return;
-  const previous = $("[data-model-discovery]"), next = modelDiscoveryNotice();
+  const previous = $("[data-model-discovery]"), next = S.offerFilter === "attention" ? null : modelDiscoveryNotice();
   if (previous) { if (next) previous.replaceWith(next); else previous.remove(); }
   else if (next) $("#main .lede").after(next);
   const intro = $("[data-not-offered-intro]");
@@ -724,7 +759,7 @@ function patchModelDiscovery() {
 // ---------- shell ----------
 const ROUTES = [["overview", "Overview"], ["setup", "Setup guide"], ["models", "Models"], ["jobs", "Job history"], ["earnings", "Earnings"], ["keys", "API keys"], ["worker", "Worker"], ["help", "Help"]];
 const NAV_GROUPS = [["Operate", ["overview", "models", "jobs", "earnings"]], ["Configure", ["setup", "keys", "worker"]], ["Support", ["help"]]];
-const OFFER_FILTERS = [["ready", "Ready for my keys"], ["active", "My active offers"], ["not-offered", "Not offered"], ["all", "All models"], ["candidate", "Unavailable"]];
+const OFFER_FILTERS = [["ready", "Ready for my keys"], ["active", "My active offers"], ["attention", "Needs attention"], ["not-offered", "Not offered"], ["all", "All models"], ["candidate", "Unavailable"]];
 function route() { const m = location.hash.match(/^#\/(\w+)/); return m && ROUTES.some(([r]) => r === m[1]) ? m[1] : null; }
 function currentRoute() { return route() || (S.overview?.initialized ? "overview" : "setup"); }
 function go(r) { location.hash = "#/" + r; }
@@ -745,6 +780,7 @@ function readModelsRoute() {
   }
 }
 function openModels(filter, provider = "", resetSearch = true, newOnly = false) {
+  const alreadyOnModels = currentRoute() === "models";
   S.offerFilter = filter; S.modelProvider = provider; S.modelNewOnly = filter === "not-offered" && newOnly; S.selectedOffers.clear(); clearBatchReport();
   if (resetSearch) { S.modelQuery = ""; S.modelKind = ""; }
   const href = modelsHref(filter, provider, S.modelNewOnly);
@@ -753,6 +789,7 @@ function openModels(filter, provider = "", resetSearch = true, newOnly = false) 
     S.openStep = null; S.renaming = false;
   }
   render();
+  if (!alreadyOnModels) window.scrollTo(0, 0);
 }
 function modelViewLink(label, filter, provider = "", attrs = {}, newOnly = false) {
   return h("a", { ...attrs, href: modelsHref(filter, provider, newOnly), onclick: e => { e.preventDefault(); openModels(filter, provider, true, newOnly); } }, label);
@@ -1058,6 +1095,12 @@ function timelineView(events) {
       h("span", null, PHASE_LABELS[e.phase] || e.phase, e.code ? h("span", { class: "mono small muted" }, " " + e.code) : null, e.retries ? h("span", { class: "small muted" }, " · retries: " + e.retries) : null),
       h("span", { class: "small muted" }, e.source === "worker" ? "Worker" : "Coordinator")))));
 }
+function providerErrorLabel(error) {
+  if (!error || typeof error !== "object") return "";
+  const status = Number.isInteger(error.httpStatus) && error.httpStatus >= 400 && error.httpStatus <= 599 ? "HTTP " + error.httpStatus : "";
+  const code = typeof error.code === "string" ? error.code : "";
+  return [status, code].filter(Boolean).join(" · ");
+}
 function historyDetail(row) {
   if(S.jobDetail?.attemptId===row.attemptId)row=S.jobDetail;
   const processing = Number.isSafeInteger(row.startedAt) && Number.isSafeInteger(row.completedAt) && row.completedAt >= row.startedAt ? ((row.completedAt - row.startedAt) / 1000).toFixed(1) + " seconds (start grant to accepted output)" : "Not recorded";
@@ -1074,6 +1117,11 @@ function historyDetail(row) {
       ["Failure reason", row.failureReason ? ({ miner_silent: "Worker heartbeat stopped", submission_timeout: "Worker did not confirm submission in time", attempt_timed_out: "Attempt timed out; exact cause not recorded", offer_lease_expired: "Assignment was not accepted in time" }[row.failureReason] || FAILURE_LABELS[row.failureReason] || "Failure reported (see code below)") : "Not reported"],
     ].flatMap(([label, text]) => [h("dt", null, label), h("dd", null, text || "Not reported")])),
     row.failureReason ? h("p", { class: "small muted mono" }, "Failure code: " + row.failureReason) : null,
+    row.providerError ? h("div", { class: "job-provider-error" },
+      h("h4", null, "Provider error"),
+      providerErrorLabel(row.providerError) ? h("p", { class: "mono" }, providerErrorLabel(row.providerError)) : null,
+      row.providerError.message ? h("p", { class: "job-provider-message" }, row.providerError.message) : null,
+      row.providerError.truncated ? h("p", { class: "small muted" }, "Provider message shortened.") : null) : null,
     S.jobDetailBusy ? h("p",{role:"status"},"Loading job timeline…") : null,
     S.jobDetailError ? h("p",{role:"status",class:"muted"},"Timeline details are temporarily unavailable. Basic attempt facts remain available. Reopen details to retry.") : null,
     row.progress?.last ? h("p",null,"Last reported phase: "+(PHASE_LABELS[row.progress.last.phase]||row.progress.last.phase)+" · "+reportDate(row.progress.last.receivedAt)) : null,
@@ -1102,7 +1150,8 @@ function pageJobs() {
       h("tbody", null, rows.map(row => h("tr", null,
         h("td", { "data-label": "Model" }, h("b", null, row.name || row.model), h("span", { class: "id" }, "Job " + String(row.jobId).slice(0, 12)), h("span", { class: "small muted" }, row.provider ? providerName(row.provider) : "Provider not reported")),
         h("td", { "data-label": "Created", title: reportDate(row.jobCreatedAt) }, Number.isSafeInteger(row.jobCreatedAt) ? ago(row.jobCreatedAt) : "Not recorded"),
-        h("td", { "data-label": "Attempt" }, h("span", { class: "badge " + (row.state === "accepted" ? "ok" : ["failed", "rejected", "timed_out"].includes(row.state) ? "bad" : "warn") }, ATTEMPT_LABELS[row.state] || "Not reported")),
+        h("td", { "data-label": "Attempt" }, h("span", { class: "badge " + (row.state === "accepted" ? "ok" : ["failed", "rejected", "timed_out"].includes(row.state) ? "bad" : "warn") }, ATTEMPT_LABELS[row.state] || "Not reported"),
+          row.providerError ? h("span", { class: "small muted job-provider-message" }, providerErrorLabel(row.providerError) || "Provider error · see details") : null),
         h("td", { "data-label": "Review" }, REVIEW_LABELS[row.reviewState] || "Not reported"),
         h("td", { "data-label": "Work value" }, row.recordedWorkValueMicrousd == null ? "—" : historyUsd(row.recordedWorkValueMicrousd)),
         h("td", { "data-label": "Inspect" }, h("button", { class: "btn small", "aria-label": "View attempt " + row.attemptId, onclick: () => { S.openAttempt = row.attemptId; S.jobDetail=null; render(); loadJobDetail(row); $("#job-detail")?.focus({ preventScroll: true }); $("#job-detail")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }, "Details"))
@@ -1471,6 +1520,7 @@ const CHECK_REASONS = {
   key_check_permission: "this key does not permit the read-only account check; generation access is unverified",
   key_check_inconclusive: "the provider gave an unexpected answer",
   key_check_unsupported: "no free check is available for this provider",
+  foundry_key_access_unverified: "deployment access has not been checked",
 };
 function keyStatusView(provider) {
   const st = S.keyStatus[provider];
@@ -1489,6 +1539,11 @@ function checkMessage(provider, check, saving) {
 function keyForm(provider, after, stayOn, extra = null) {
   const saved = (S.overview?.keys || []).find((k) => k.provider === provider)?.saved;
   const workspace = provider === "alibaba" ? h("input", { type: "text", placeholder: "Singapore workspace ID", "aria-label": "Alibaba workspace ID", autocomplete: "off" }) : null;
+  const foundry = provider === "azure-foundry";
+  const field = (label, placeholder) => foundry ? h("input", { type: "text", autocomplete: "off", spellcheck: "false", placeholder, "aria-label": label }) : null;
+  const resource = field("Foundry resource name", "Resource name");
+  const standard = field("MAI Image 2.7 deployment name", "2.7 deployment");
+  const flash = field("MAI Image 2.7 Flash deployment name", "2.7 Flash deployment");
   const input = h("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: saved ? "Paste to replace" : "Paste key", "aria-label": providerName(provider) + " key" });
   const finish = async () => {
     if (stayOn) S.openStep = stayOn;
@@ -1508,14 +1563,23 @@ function keyForm(provider, after, stayOn, extra = null) {
       S.keyStatus[provider] = { kind: "warn", text: "Check the pending worker operation before changing keys." };
       status.replaceChildren(keyStatusView(provider)); return;
     }
-    const key = input.value;
+    let key = input.value;
     if (!key.trim()) { S.keyStatus[provider] = { kind: "warn", text: "Paste a key first." }; return finish(); }
+    if (foundry) {
+      const deployments = Object.fromEntries([["standard", standard.value.trim()], ["flash", flash.value.trim()]].filter(([, name]) => name));
+      if (!resource.value.trim() || !Object.keys(deployments).length) {
+        S.keyStatus[provider] = { kind: "warn", text: "Enter your Foundry resource name and at least one deployment name." };
+        status.replaceChildren(keyStatusView(provider));
+        return;
+      }
+      key = JSON.stringify({ resource: resource.value.trim(), apiKey: key.trim(), deployments });
+    }
     input.value = "";
-    S.keyStatus[provider] = { kind: "muted", text: "Checking the key with " + providerName(provider) + "…" };
+    S.keyStatus[provider] = { kind: "muted", text: foundry ? "Checking deployment settings…" : "Checking the key with " + providerName(provider) + "…" };
     status.replaceChildren(keyStatusView(provider));
     const r = await api("/api/keys", { provider, key, ...(workspace?.value.trim() ? { workspace: workspace.value.trim() } : {}) });
     const err = r.data.error;
-    if (err?.error === "credential_rejected" && provider !== "fal-billing") err.message = providerName(provider) + " rejected this key, so it was not saved.";
+    if (err?.error === "credential_rejected" && provider !== "fal-billing" && !foundry) err.message = providerName(provider) + " rejected this key, so it was not saved.";
     S.keyStatus[provider] = r.ok ? checkMessage(provider, r.data.check, true) : { kind: "error", error: err };
     await finish();
   }, "primary small");
@@ -1529,7 +1593,7 @@ function keyForm(provider, after, stayOn, extra = null) {
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") save.click(); });
   const status = h("div", { class: "key-status-wrap" }, keyStatusView(provider));
   const form = h("div", { class: "keyform" },
-    h("div", { class: "row" }, h("span", { class: "badge " + (saved ? "ok" : "") }, saved ? "SAVED" : "NOT SAVED"), workspace, input, save, test, extra),
+    h("div", { class: "row" }, h("span", { class: "badge " + (saved ? "ok" : "") }, saved ? "SAVED" : "NOT SAVED"), workspace, resource, standard, flash, input, save, test, extra),
     status);
   return form;
 }
@@ -1580,24 +1644,36 @@ function readiness(r) {
   if (b.includes("worker_release_required")) return ["Worker update required", "warn"];
   if (b.includes("worker_offline")) return ["Worker offline", "bad"];
   if (b.includes("worker_capabilities_unknown")) return ["Worker check required", "warn"];
-  if (b.includes("worker_provider_required")) return ["Add provider key to worker", "warn"];
   if (worker?.status === "access_denied") return ["Provider access unavailable for worker key", "bad"];
   if (worker?.status === "temporarily_unavailable") return ["Worker provider check needs refreshing", "warn"];
+  if (b.includes("worker_provider_required")) return [r.provider === "azure-foundry" ? "Apply credentials for this deployment" : "Add provider key to worker", "warn"];
   if (catalog?.status === "access_denied") return ["Provider catalog could not be read", "warn"];
   if (catalog?.status === "temporarily_unavailable") return [
     typeof catalog.checkedAt === "number" && Date.now() - catalog.checkedAt > 3600000
       ? "Provider catalog check is stale" : "Provider catalog check temporarily unavailable", "warn"];
   // An absent per-model probe is not an account failure. Keep the badge
   // neutral; explicit provider and readiness problems above retain their tone.
+  if (r.provider === "azure-foundry" && r.workerAvailable === true) return ["Deployment configured", ""];
   if (worker?.status === "unchecked" && r.offerable === true) return ["Available", ""];
   if (!S.overview?.initialized && r.catalogGroup === "supported") return ["Listed · setup required", ""];
   if (r.offerable === true) return ["Available", "ok"];
   return ["Not reported", ""];
 }
+function offerReadinessIssue(row, check) {
+  if (!row.offered) return null;
+  if (row.pricingCurrent === false) return ["Offer pricing needs renewal", "warn"];
+  const status = readiness(row);
+  if (status[1] === "bad" || status[1] === "warn") return status;
+  if (check || row.workerAvailable === false || row.offerable === false) {
+    return ["Worker readiness unconfirmed", check && checkState(check) === "FAIL" ? "bad" : "warn"];
+  }
+  return null;
+}
 function pageModels() {
   const root = h("div", null, h("h1", null, "Models"),
-    h("p", { class: "lede" }, "Models the network can route to you, and your offer for each. The discount is taken off the base miner reward, not your provider's price; your provider still bills its normal rate."));
-  const refresh = button("Refresh", async () => { await loadOffers(false); render(); });
+    h("p", { class: "lede" }, S.offerFilter === "attention" ? "Review active offers with a readiness issue. Select several to withdraw them together."
+      : "Models the network can route to you, and your offer for each. The discount is taken off the base miner reward, not your provider's price; your provider still bills its normal rate."));
+  const refresh = button("Refresh", async () => { await loadOffers(false); if (S.offerFilter === "attention") await loadHealth(); render(); });
   if (!S.offers && !S.offersError) { root.append(card("Offers", [refresh], h("p", { class: "muted" }, "Loading…"))); loadOffers().then(render); return root; }
   if (S.offersError) { root.append(card("Offers", [refresh], errorView(S.offersError))); return root; }
   const newCount = newAvailableModels().length, seg = modelTabs();
@@ -1608,8 +1684,10 @@ function pageModels() {
   const kind = h("select", { "aria-label": "Filter model type", disabled: S.batchBusy, onchange: e => { S.modelKind = e.target.value; patchModels(); } },
     h("option", { value: "" }, "All types"), ["video", "image", "audio"].map(v => h("option", { value: v }, v[0].toUpperCase() + v.slice(1)))); kind.value = S.modelKind;
   const discovery = modelDiscoveryNotice();
-  if (discovery) root.append(discovery);
-  if (S.overview?.initialized) root.append(providerOffersCard(), automaticOffersCard());
+  if (S.offerFilter !== "attention") {
+    if (discovery) root.append(discovery);
+    if (S.overview?.initialized) root.append(providerOffersCard(), automaticOffersCard());
+  }
   if (S.offerFilter === "not-offered") {
     const intro = notice("", "Available models without an active offer", "Models you can offer with your saved keys and current worker authorization. New offers start at 0% discount; nothing is enabled automatically.");
     intro.dataset.notOfferedIntro = ""; intro.hidden = !!discovery; root.append(intro);
@@ -1623,9 +1701,10 @@ function pageModels() {
   fillModels(body);
   return root;
 }
-function visibleOffers() {
+function visibleOffers(failedModels = modelHealthProblems()) {
   let rows = (S.offers?.offers || []).filter(integratedModel);
   if (S.overview?.initialized && S.offerFilter === "active") rows = rows.filter(r => r.offered);
+  if (S.offerFilter === "attention") rows = rows.filter(r => offerReadinessIssue(r, failedModels.get(r.model)));
   if (S.offerFilter === "not-offered") rows = rows.filter(r => notOfferedModel(r) && (!S.modelNewOnly || S.newModels.has(r.model)));
   if (S.overview?.initialized && S.offerFilter === "ready") rows = rows.filter(r => canApplyOffer(r) && readiness(r)[0].startsWith("Available") && r.localKeyConfigured !== false);
   if (S.offerFilter === "all" || (!S.overview?.initialized && S.offerFilter === "ready")) rows = rows.filter(r => r.catalogGroup !== "candidate" && r.providerAvailability?.status !== "removed");
@@ -1636,13 +1715,15 @@ function visibleOffers() {
     .sort((a,b) => compareProviders(a.provider,b.provider));
 }
 function fillModels(body) {
-  const rows = visibleOffers();
+  const failedModels = modelHealthProblems(), rows = visibleOffers(failedModels);
   body.replaceChildren(h("p", { class: "small muted" }, rows.length + (rows.length === 1 ? " model shown" : " models shown")),
     S.overview?.initialized ? batchToolbar(rows) : h("span"),
     S.batchReport ? batchReportView() : h("span"),
     rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "cards-sm" },
       h("thead", null, h("tr", null, ["Model", "Provider", "Readiness", "Your offer", "Base reward", "Change"].map(t => h("th", null, t)))),
-      h("tbody", null, rows.map(offerRow)))) : h("p", { class: "empty" }, "No models match these filters. Try All models or clear the search."),
+      h("tbody", null, rows.map(row => offerRow(row, S.offerFilter === "attention" ? failedModels.get(row.model) : null)))))
+      : h("p", { class: "empty" }, S.offerFilter === "attention" && !S.modelQuery && !S.modelProvider && !S.modelKind
+        ? "No active offers currently need attention." : "No models match these filters. Try All models or clear the search."),
     h("p", { class: "small muted" }, "Base reward is a reference value per job; actual jobs are repriced for their settings. Offers do not guarantee traffic or profit."));
   if (S.batchBusy) body.querySelectorAll("button, input").forEach(el => { el.disabled = true; });
 }
@@ -1797,6 +1878,7 @@ async function batchOffers(rows, withdraw) {
   } finally {
     showBatchReport(report, epoch); S.batchBusy = false;
     await loadOffers();
+    if (S.offerFilter === "attention") await loadHealth();
     if (epoch === S.navigationEpoch && currentRoute() === "models") render(); else renderNav();
   }
 }
@@ -1808,7 +1890,10 @@ function nativeCapabilityDetails(r) {
   if (c.aspects?.length) parts.push("Aspect ratios: " + c.aspects.join(", "));
   if (c.qualities?.length) parts.push("Quality: " + c.qualities.join(", "));
   if (c.formats?.length || c.codecs?.length) parts.push("Formats: " + (c.formats || c.codecs).join(", "));
-  if (c.tasks?.length) parts.push("Tasks: " + c.tasks.join(", "));
+  if (c.tasks?.length || c.taskTypes?.length) parts.push("Tasks: " + (c.tasks || c.taskTypes).join(", "));
+  if (c.minDuration && c.maxDuration) parts.push("Duration: " + c.minDuration + "–" + c.maxDuration + " seconds");
+  if (c.audioOnly) parts.push("Audio-only references supported");
+  if (c.maxImages || c.maxVideos || c.maxAudios) parts.push("Reference limits: " + (c.maxImages || 0) + " images, " + (c.maxVideos || 0) + " videos, " + (c.maxAudios || 0) + " audio clips");
   if (c.maxReferences) parts.push("Reference inputs: up to " + c.maxReferences);
   if (c.count) parts.push("Images per request: " + c.count.join("–"));
   if (c.keyframes) parts.push("Keyframes: up to " + c.keyframes);
@@ -1832,8 +1917,8 @@ function googleCapabilityDetails(r) {
   if (c.search) parts.push("Google Search grounding supported");
   return h("div", { class: "small muted" }, ...parts.map(v => h("div", null, v)));
 }
-function offerRow(r) {
-  const [ready, tone] = readiness(r);
+function offerRow(r, check) {
+  const [ready, tone] = (S.offerFilter === "attention" ? offerReadinessIssue(r, check) : null) || readiness(r);
   const disc = h("input", { type: "number", min: "0", max: "99.9", step: "0.01", value: S.offerDrafts.get(r.model) ?? (r.discountBp != null ? String(r.discountBp / 100) : "0"), oninput: e => S.offerDrafts.set(r.model, e.target.value), class: "tiny", "aria-label": "Discount percent for " + (r.name || r.model) });
   const baseMicrousd = r.baseMinerRewardMicrousd ?? r.pricing?.minerRewardMicrousd;
   const base = typeof baseMicrousd === "number" ? baseMicrousd / 1e6 : null;
@@ -1845,7 +1930,9 @@ function offerRow(r) {
   return h("tr", { "data-model": r.model },
     h("td", { "data-label": "Model" }, h("label", { class: "row" }, S.overview?.initialized ? h("input", { type: "checkbox", checked: S.selectedOffers.has(r.model), disabled: S.batchBusy || !selectableOffer(r), "aria-label": "Select " + (r.name || r.model), onchange: e => { if (e.target.checked) S.selectedOffers.add(r.model); else S.selectedOffers.delete(r.model); patchModels(); } }) : null, h("b", null, r.name || r.model), notOfferedModel(r) && S.newModels.has(r.model) ? h("span", { class: "badge info", "aria-label": "Newly available model" }, "New") : null), h("details", { class: "model-details" }, h("summary", null, "Model details"), h("span", { class: "id" }, "EveryFrame contract: " + r.model), h("span", { class: "id" }, "Provider API ID: " + (r.providerApiId || "Not reported")), googleCapabilityDetails(r), nativeCapabilityDetails(r))),
     h("td", { "data-label": "Provider" }, providerName(r.provider || ""), r.localKeyConfigured === false ? h("div", { class: "small muted" }, "No key saved") : null),
-    h("td", { "data-label": "Readiness" }, h("span", { class: "badge " + tone }, ready)),
+    h("td", { "data-label": "Readiness" }, h("div", { class: "readiness-cell" },
+      h("span", { class: "badge readiness-badge " + tone }, ready),
+      check && ready === "Worker readiness unconfirmed" ? h("div", { class: "small muted" }, check.message || check.detail) : null)),
     h("td", { "data-label": "Your offer" }, yours),
     h("td", { "data-label": "Base reward" }, base != null ? fmtUsd(base, base < 1 ? 3 : 2) : "—"),
     h("td", { "data-label": "Change" }, !S.overview?.initialized ? h("a", { href: "#/setup" }, "Set up to offer") : h("div", { class: "row nowrap" }, disc, h("span", { class: "small muted" }, "% off"),
