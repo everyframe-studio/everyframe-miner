@@ -15,6 +15,7 @@ struct Options {
     submit_error: bool,
     budget_policy: bool,
     media_policy: bool,
+    media_policy_update_allows_output: bool,
     budget_report: Option<Value>,
     submit_code: Option<&'static str>,
     report_failures: u32,
@@ -58,6 +59,7 @@ struct Fixture {
     claim_models: RefCell<Vec<Value>>,
     retirements: RefCell<Vec<Value>>,
     media_policies: RefCell<Vec<Value>>,
+    output_references: RefCell<Vec<String>>,
     heartbeats: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     options: Options,
 }
@@ -126,7 +128,19 @@ impl Runtime for Handle {
                 let action = request["action"].as_str().unwrap();
                 self.calls.borrow_mut().push(action.into());
                 let result = match action {
-                    "media_policy" => json!({"mediaPolicy":{"revision":2}}),
+                    "media_policy" => {
+                        if self.options.media_policy_update_allows_output
+                            && self
+                                .media_policies
+                                .borrow()
+                                .last()
+                                .is_some_and(|p| p["revision"] == 2)
+                        {
+                            json!({"mediaPolicy":{"revision":3,"providers":{"fal":["output.example.net"]}}})
+                        } else {
+                            json!({"mediaPolicy":{"revision":2}})
+                        }
+                    }
                     "claim" => {
                         assert_eq!(request["payload"]["durationPolicy"], 1);
                         assert_eq!(
@@ -283,17 +297,30 @@ impl Provider for Handle {
         }
         .into())
     }
-    fn result(&mut self, _: &str, _: &Value) -> Result<Output> {
+    fn result(&mut self, reference: &str, _: &Value) -> Result<Output> {
         std::thread::sleep(std::time::Duration::from_millis(self.options.blocking_ms));
+        self.output_references
+            .borrow_mut()
+            .push(reference.to_string());
         if let Some(code) = self.options.result_error {
             if code == "unapproved_destination" {
-                return everyframe_miner::network::safe_url(
+                let approved = self
+                    .media_policies
+                    .borrow()
+                    .last()
+                    .is_some_and(|p| p["revision"] == 3);
+                let host = if approved {
+                    "output.example.net"
+                } else {
+                    "static.wavespeed.ai"
+                };
+                everyframe_miner::network::safe_url(
                     "https://output.example.net/private/SECRET_PATH?token=SECRET_QUERY",
-                    &["static.wavespeed.ai".into()],
-                )
-                .map(|_| unreachable!());
+                    &[host.into()],
+                )?;
+            } else {
+                return Err(Error(code));
             }
-            return Err(Error(code));
         }
         Ok(Output {
             media: b"synthetic media".to_vec(),
@@ -355,6 +382,7 @@ fn fixture(options: Options, patch: Value) -> (Worker<Handle, Handle>, Rc<Fixtur
         claim_models: RefCell::default(),
         retirements: RefCell::default(),
         media_policies: RefCell::default(),
+        output_references: RefCell::default(),
         heartbeats: Default::default(),
         options,
     });
@@ -1235,4 +1263,51 @@ fn in_flight_job_refreshes_cdn_policy_without_repeating_generation() {
     let refresh = calls.iter().position(|a| a == "media_policy").unwrap();
     assert!(calls.iter().position(|a| a == "submitted").unwrap() < refresh);
     assert!(refresh < calls.iter().position(|a| a == "complete").unwrap());
+}
+
+#[test]
+fn destination_policy_refresh_recovers_only_the_approved_output() {
+    for approved in [false, true] {
+        let (mut worker, f) = fixture(
+            Options {
+                media_policy: true,
+                media_policy_update_allows_output: approved,
+                result_error: Some("unapproved_destination"),
+                ..Default::default()
+            },
+            json!({}),
+        );
+        worker.enroll().unwrap();
+        worker.session["outputRetrievalPolicy"] = json!(1);
+        worker.session["destinationDiagnostics"] = json!(1);
+        let outcome = worker.step().unwrap();
+        assert_eq!(f.submits.get(), 1);
+        assert_eq!(
+            f.calls
+                .borrow()
+                .iter()
+                .filter(|a| a.as_str() == "media_policy")
+                .count(),
+            2
+        );
+        assert_eq!(
+            f.output_references.borrow().as_slice(),
+            vec!["provider-ref"; if approved { 2 } else { 1 }]
+        );
+        if approved {
+            assert_eq!(outcome["state"], "accepted");
+            assert_eq!(f.complete.get(), 1);
+            assert!(f.failure_reports.borrow().is_empty());
+        } else {
+            assert_eq!(outcome["state"], "failed");
+            assert_eq!(f.complete.get(), 0);
+            let reports = f.failure_reports.borrow();
+            assert_eq!(reports.len(), 1);
+            assert_eq!(reports[0]["reason"], "output_retrieval_failed");
+            let diagnostic = &reports[0]["workerDiagnostic"];
+            assert_eq!(diagnostic["code"], "unapproved_destination");
+            assert_eq!(diagnostic["phase"], "output_retrieval");
+            assert_eq!(diagnostic["destination"]["rule"], "host_not_allowed");
+        }
+    }
 }
