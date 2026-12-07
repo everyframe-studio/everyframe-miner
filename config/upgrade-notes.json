@@ -1234,6 +1234,28 @@
           "when": "Close and reopen a running everycli ui after updating the CLI."
         }
       ]
+    },
+    {
+      "version": "v1.3.6",
+      "title": "Ten worker slots and adjustable fal concurrency",
+      "changes": [
+        "A compatible worker can run up to ten generation jobs across providers. Existing parallel workers can use five slots as their sessions renew.",
+        "Fal defaults to two concurrent jobs per miner. View the setting with everycli fal-concurrency or set a limit from one to five. Shared provider limits also apply.",
+        "Offer commands fetch pricing and revisions for selected contracts. Workers support Vivix W1.2 HD contracts and both supported Google Files SHA-256 representations."
+      ],
+      "workerUpdate": "conditional",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "conditional",
+          "when": "To use ten slots and the provider updates, install the compatible signed worker when offered."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Close and reopen a running everycli ui after updating the CLI."
+        }
+      ]
     }
   ]
 }
