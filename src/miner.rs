@@ -325,6 +325,7 @@ impl Miner<'_> {
                 "resume",
                 "offer",
                 "offer-batch",
+                "offer-preview",
                 "automatic-offers",
                 "automatic-offers-preview",
                 "automatic-offers-policy",
@@ -365,6 +366,8 @@ impl Miner<'_> {
             // finite deadline; a timed-out policy save is never replayed.
             r.timeout = 30;
         }
+        let scoped_offer_reply = action == "offer-preview"
+            || (matches!(action, "offer" | "offer-batch") && payload["compact"] == true);
         let mut auth_body = Value::Null;
         if [
             "status",
@@ -446,8 +449,8 @@ impl Miner<'_> {
                 && out["action"] == action
                 && out["minerId"] == c.invitation["minerId"]
                 && (n(&out["at"])? - now()).abs() < 30000
-                && n(&out["activeJobs"])? >= 0
-                && out["draining"].is_boolean(),
+                && (scoped_offer_reply
+                    || (n(&out["activeJobs"])? >= 0 && out["draining"].is_boolean())),
             "invalid_coordinator_response",
         )?;
         Ok(out)
@@ -975,6 +978,27 @@ impl Miner<'_> {
     ) -> Result<Value> {
         self.offer_batch_inner(models, None, false, true, confirm)
     }
+    fn offer_preview(&self, c: &Context, models: &[&str]) -> Result<Value> {
+        match self.api(c, "offer-preview", json!({"models":models})) {
+            Ok(preview) => {
+                let rows = preview["offers"]
+                    .as_array()
+                    .ok_or(Error("invalid_coordinator_response"))?;
+                need(
+                    rows.len() == models.len()
+                        && rows
+                            .iter()
+                            .zip(models)
+                            .all(|(row, model)| row["model"] == **model),
+                    "invalid_coordinator_response",
+                )?;
+                Ok(preview)
+            }
+            // Older coordinators only expose the signed status read.
+            Err(e) if e.0 == "http_404" => self.api(c, "status", json!({})),
+            Err(e) => Err(e),
+        }
+    }
     fn offer_batch_inner(
         &self,
         models: &str,
@@ -1004,7 +1028,7 @@ impl Miner<'_> {
         };
         let _lock = self.state.lock()?;
         let c = self.load(false)?;
-        let status = self.api(&c, "status", json!({}))?;
+        let status = self.offer_preview(&c, &models)?;
         need(
             status["batchOffersSupported"] == true,
             "batch_offers_not_supported",
@@ -1080,15 +1104,17 @@ impl Miner<'_> {
             lines.join("\n")
         ))?;
         // One POST, never retried on an uncertain transport result.
-        let out = self
-            .api(&c, "offer-batch", json!({"offers":changes}))
-            .map_err(|e| {
-                if e.0 == "http_404" {
-                    Error("batch_offer_endpoint_unavailable")
-                } else {
-                    e
-                }
-            })?;
+        let mut payload = json!({"offers":changes});
+        if status["action"] == "offer-preview" {
+            payload["compact"] = json!(true);
+        }
+        let out = self.api(&c, "offer-batch", payload).map_err(|e| {
+            if e.0 == "http_404" {
+                Error("batch_offer_endpoint_unavailable")
+            } else {
+                e
+            }
+        })?;
         let saved = out["offers"]
             .as_array()
             .ok_or(Error("invalid_coordinator_response"))?;
@@ -1124,7 +1150,7 @@ impl Miner<'_> {
         need(!model.is_empty() && model.len() <= 150, "model_required")?;
         let _lock = self.state.lock()?;
         let c = self.load(false)?;
-        let status = self.api(&c, "status", json!({}))?;
+        let status = self.offer_preview(&c, &[model])?;
         let entry = status["offers"]
             .as_array()
             .and_then(|a| a.iter().find(|o| o["model"] == model))
@@ -1166,7 +1192,11 @@ impl Miner<'_> {
         } else {
             confirm("Withdraw this offer? Existing assignments retain their locked price.")?
         };
-        let out=self.api(&c,"offer",json!({"model":model,"discountBp":bp,"active":!withdraw,"expectedRevision":entry["revision"],"pricingHash":entry["pricingHash"]}))?;
+        let mut payload = json!({"model":model,"discountBp":bp,"active":!withdraw,"expectedRevision":entry["revision"],"pricingHash":entry["pricingHash"]});
+        if status["action"] == "offer-preview" {
+            payload["compact"] = json!(true);
+        }
+        let out = self.api(&c, "offer", payload)?;
         let saved = out["offers"]
             .as_array()
             .and_then(|a| a.iter().find(|o| o["model"] == model))
