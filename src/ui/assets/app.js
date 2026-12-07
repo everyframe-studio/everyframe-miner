@@ -5,7 +5,7 @@
 // Only non-secret model notification acknowledgments are kept in localStorage.
 
 const S = {
-  autoOffers: null, autoTried: false, autoError: null, autoBusy: false, autoRequest: 0, autoDrafts: new Map(), autoExpanded: new Set(),
+  autoOffers: null, autoTried: false, autoError: null, autoBusy: false, autoRequest: 0, autoDrafts: new Map(), defaultProvider: "fal", defaultDiscounts: new Map(), autoExpanded: new Set(),
   termsDraft: null,
   token: null, session: null, overview: null, wallets: null, help: null,
   health: null, healthAt: 0, offers: null, offersError: null, balances: null, earnings: null,
@@ -100,6 +100,7 @@ const LABELS = {
   "terms-accept": "Accept Miner Terms",
   "worker-update-check": "Check for worker update", "cli-update-check": "Check for CLI update", "init": "Create miner profile",
   "offer": "Update model offer", "deploy": "Deploy worker", "start": "Start worker", "activate": "Activate keys",
+  "new-model-default-set": "Set new model discount", "new-model-default-disable": "Disable new model discount",
   "auto-offers-status": "Automatic offer status", "auto-offers-preview": "Provider price preview", "auto-offers-enable": "Enable automatic offers", "auto-offers-disable": "Disable automatic offers",
   "offer-batch": "Update model offers", "jobs": "Job history",
   "apply-api-keys": "Apply keys to worker", "resume": "Start accepting work", "stop": "Shut down worker",
@@ -114,7 +115,7 @@ const LABELS = {
 // Runs a CLI command. Questions come back to the browser; approving one re-runs
 // the command with that exact question allowed.
 async function run(action, params = {}, opts = {}) {
-  const changes = new Set(["auto-offers-enable", "auto-offers-disable", "terms-accept", "register-hotkey", "init", "reconnect", "reconcile", "offer", "offer-batch", "deploy", "start", "activate", "apply-api-keys", "resume", "stop", "label", "delete", "worker-update", "worker-update-abort", "worker-auto-enable", "worker-auto-disable", "remove-api-key", "balances-publish"]);
+  const changes = new Set(["new-model-default-set", "new-model-default-disable", "auto-offers-enable", "auto-offers-disable", "terms-accept", "register-hotkey", "init", "reconnect", "reconcile", "offer", "offer-batch", "deploy", "start", "activate", "apply-api-keys", "resume", "stop", "label", "delete", "worker-update", "worker-update-abort", "worker-auto-enable", "worker-auto-disable", "remove-api-key", "balances-publish"]);
   if (changes.has(action) && action !== "reconcile" && !(action === "stop" && params.force) && S.pendingOperations.size) {
     const job = { state: "blocked", result: { error: { code: "ui_operation_in_progress", message: "This action was not submitted. Another operation is still running or needs checking.", next: "Check the existing operation's result before starting another change." } } };
     if (!opts.quiet) Activity.add(opts.label || LABELS[action] || action).finish(job);
@@ -2021,14 +2022,46 @@ function patchAutomaticSelection(provider, draft) {
   const enable = details.querySelector("[data-automatic-enable]");
   if (enable) enable.disabled = true;
 }
+function newModelDefaultForm(defaults) {
+  const policy = defaults.find(p => p.provider === S.defaultProvider) || defaults[0];
+  const provider = policy.provider;
+  const busy = S.autoBusy || S.batchBusy || S.pendingOperations.size > 0;
+  const select = h("select", { "aria-label": "Default offer provider", disabled: busy,
+    onchange: e => { S.defaultProvider = e.target.value; render(); } },
+    defaults.map(p => h("option", { value: p.provider, selected: p.provider === provider }, providerName(p.provider))));
+  const input = h("input", { "aria-label": "Default discount percent", type: "number", min: 0, max: 99.9, step: 0.01,
+    disabled: busy, required: true, value: S.defaultDiscounts.get(provider) ?? (policy.discountBp == null ? "" : policy.discountBp / 100),
+    oninput: e => S.defaultDiscounts.set(provider, e.target.value) });
+  async function change(enable) {
+    if (S.autoBusy || (enable && !input.reportValidity())) return;
+    const params = enable ? {provider, discountPct: input.value} : {provider};
+    S.autoBusy = true; render();
+    let job;
+    try {
+      job = await run(enable ? "new-model-default-set" : "new-model-default-disable", params);
+    } finally { S.autoBusy = false; }
+    if (job?.state === "done") S.defaultDiscounts.delete(provider);
+    await loadAutomaticOffers();
+    if (currentRoute() === "models") render();
+  }
+  const save = button("Review default", () => change(true), "primary small");
+  const stop = button("Disable default", () => change(false), "small");
+  save.disabled = busy; stop.disabled = busy || policy.discountBp == null;
+  return h("div", { class: "stack" }, h("h4", null, "Default offers for new models"),
+    h("p", { class: "small muted" }, "Publish a fixed discount when your worker gains support for another model from this provider. You can edit or withdraw each resulting bid."),
+    field("Provider", select), field("Discount (%)", input),
+    h("p", { class: "small" }, policy.discountBp == null ? "Default is off" : "Current default: " + policy.discountBp / 100 + "%"),
+    h("div", { class: "row" }, save, stop));
+}
 function automaticOffersCard() {
   if (!S.autoTried) { S.autoTried = true; loadAutomaticOffers().then(() => { if (currentRoute() === "models") render(); }); }
   const refresh = button(S.autoOffers ? "Refresh automatic offers" : "Configure automatic offers", async () => { await loadAutomaticOffers(); if (currentRoute() === "models") render(); }, "small");
   refresh.disabled = S.autoBusy || S.batchBusy;
   const body = h("div", { class: "stack" }, h("p", { class: "small muted" },
     "Off by default. Your worker can check provider prices and adjust only the models you select. Set a maximum discount, cost buffer and estimated exposure limits. It keeps running when this dashboard is closed. Work value is not a cash payout or guaranteed profit."));
+  if (S.autoOffers?.newModelDefaults?.length) body.append(newModelDefaultForm(S.autoOffers.newModelDefaults));
   if (S.autoError) body.append(errorView(S.autoError));
-  if (!S.autoOffers?.automaticOffers) body.append(h("p", { class: "small muted" }, S.autoBusy ? "Loading policies…" : "Configure to review eligible Fal and OpenRouter models. Other providers and incomplete billing units keep manual offers."));
+  if (!S.autoOffers?.automaticOffers) body.append(h("p", { class: "small muted" }, S.autoBusy ? "Loading policies…" : "Configure to review eligible Fal and OpenRouter models. Price-based policies require supported billing units."));
   else for (const p of S.autoOffers.automaticOffers.providers || []) {
     const provider = p.provider, draft = automaticDraft(provider, p.policy);
     const rows = (S.autoOffers.catalog || []).filter(m => m.provider === provider);

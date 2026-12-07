@@ -105,3 +105,17 @@ CLI, reopen the UI and run `everycli worker-update`, then configure the policy
 explicitly. Fal video models appear only after this update. Updating never opts
 existing miners into automatic offers. Older workers and manual offers keep their
 existing behavior.
+
+## Fixed discount for newly supported models
+
+In the Models dashboard, select **Default offers for new models**, choose a provider and review the discount. The equivalent terminal commands for a 5% Fal discount are:
+
+```sh
+everycli auto-offers --new-models --enable --provider fal --discount-pct 5
+everycli auto-offers
+everycli auto-offers --new-models --disable --provider fal
+```
+
+Enable the rule while your worker is online and reporting its supported models. The worker’s reported models, including temporarily unavailable ones, form the starting list. If the worker reports none for that provider, the current authorized provider catalog forms the starting list. As the worker gains support for additional authorized models from the provider, the coordinator publishes a bid at your chosen discount once pricing and model readiness checks pass. The worker's regular price-plan check runs with the dashboard closed. A worker update may be needed to support a particular model.
+
+Each bid is created once. You can edit or withdraw it with the usual offer commands. Updating the default affects future bids. Disabling it stops new bids and keeps existing ones. Re-enabling starts from the worker's current list. These fixed discounts use ordinary offers and have no automatic pricing buffer or per-policy spend cap.

@@ -5117,6 +5117,21 @@ impl Http for AutomaticApi<'_> {
             body["nonce"].clone()
         };
         let mut out = json!({"protocol":1,"action":action,"nonce":nonce,"at":now(),"minerId":"test-miner","activeJobs":0,"draining":false});
+        if body["mode"] == "new-models" {
+            let revision = self.policy.borrow()["revision"].as_u64().unwrap_or(0);
+            assert_eq!(body["expectedPolicyRevision"], revision);
+            *self.policy.borrow_mut() = json!({"revision":revision+1,"provider":body["provider"],"discountBp":body["discountBp"]});
+            out["newModelDefaults"] = json!([self.policy.borrow().clone()]);
+            if self.lost_ack.get() {
+                return Err(Error("ambiguous_network_error"));
+            }
+            return Ok(self.rig.sign(&out).to_string().into_bytes());
+        }
+        out["newModelDefaults"] = json!([if self.policy.borrow().is_null() {
+            json!({"provider":"fal","revision":0,"discountBp":null})
+        } else {
+            self.policy.borrow().clone()
+        }]);
         if action == "automatic-offers-preview" {
             out["preview"] = json!({"rows":[{"model":"studio/media/fal/xai/grok-imagine-image","status":"ready","estimatedCostMicrousd":10000,"discountBp":2000}]});
         } else {
@@ -5133,6 +5148,62 @@ impl Http for AutomaticApi<'_> {
         }
         Ok(self.rig.sign(&out).to_string().into_bytes())
     }
+}
+#[test]
+fn fixed_default_binds_provider_discount_and_does_not_replay_a_lost_receipt() {
+    let rig = Rig::new();
+    let api = AutomaticApi {
+        rig: &rig,
+        policy: RefCell::new(Value::Null),
+        lost_ack: Cell::new(false),
+    };
+    let mut miner = rig.miner();
+    miner.http = &api;
+    let args = everyframe_miner::cli::parse(
+        &[
+            "auto-offers",
+            "--new-models",
+            "--provider",
+            "fal",
+            "--enable",
+            "--discount-pct",
+            "7.25",
+        ]
+        .map(str::to_owned),
+    )
+    .unwrap();
+    let result = miner
+        .automatic_offers(&args, &|q| {
+            assert!(q.contains("7.25%") && q.contains("fal"));
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(result["newModelDefaults"][0]["discountBp"], 725);
+    api.lost_ack.set(true);
+    let disable = everyframe_miner::cli::parse(
+        &[
+            "auto-offers",
+            "--new-models",
+            "--provider",
+            "fal",
+            "--disable",
+        ]
+        .map(str::to_owned),
+    )
+    .unwrap();
+    assert_eq!(
+        miner.automatic_offers(&disable, &|_| Ok(())).unwrap_err().0,
+        "automatic_offer_result_unknown"
+    );
+    assert_eq!(api.policy.borrow()["revision"], 2);
+    assert_eq!(
+        rig.calls
+            .borrow()
+            .iter()
+            .filter(|(c, _)| c.ends_with("automatic-offers-policy"))
+            .count(),
+        2
+    );
 }
 fn automatic_args(action: &str) -> everyframe_miner::cli::Args {
     everyframe_miner::cli::parse(

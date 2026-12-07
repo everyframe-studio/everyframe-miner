@@ -122,3 +122,51 @@ fn blocked_preview_diagnostic_contains_only_known_models_and_safe_reasons() {
         text.contains("studio/media/fal/blackforestlabs/flux-3: automatic_offer_price_placeholder")
     );
 }
+
+#[test]
+fn new_model_defaults_are_explicit_and_independent_of_price_managed_bids() {
+    for pct in ["0", "7.25", "99.90"] {
+        cli::validate_args(&args(&[
+            "--new-models",
+            "--enable",
+            "--provider",
+            "wavespeed",
+            "--discount-pct",
+            pct,
+        ]))
+        .unwrap();
+    }
+    cli::validate_args(&args(&["--new-models", "--disable", "--provider", "fal"])).unwrap();
+    for invalid in [
+        vec!["--new-models", "--enable", "--provider", "fal"],
+        vec![
+            "--new-models",
+            "--enable",
+            "--provider",
+            "fal",
+            "--discount-pct",
+            "100",
+        ],
+        vec![
+            "--new-models",
+            "--disable",
+            "--provider",
+            "fal",
+            "--discount-pct",
+            "5",
+        ],
+        vec![
+            "--new-models",
+            "--enable",
+            "--provider",
+            "fal",
+            "--discount-pct",
+            "5",
+            "--models",
+            "x",
+        ],
+        vec!["--new-models", "--preview", "--provider", "fal"],
+    ] {
+        assert!(cli::validate_args(&args(&invalid)).is_err());
+    }
+}

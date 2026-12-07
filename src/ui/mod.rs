@@ -57,6 +57,18 @@ const ACTIONS: &[(&str, &[&str], &[&str], bool)] = &[
     ("providers", &["providers"], &[], false),
     ("balances", &["balances"], &[], false),
     ("offers", &["offers"], &[], false),
+    (
+        "new-model-default-set",
+        &["auto-offers"],
+        &["--new-models", "--enable"],
+        true,
+    ),
+    (
+        "new-model-default-disable",
+        &["auto-offers"],
+        &["--new-models", "--disable"],
+        true,
+    ),
     ("auto-offers-status", &["auto-offers"], &[], false),
     (
         "auto-offers-preview",
