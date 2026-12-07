@@ -11,7 +11,18 @@ use std::{
     time::Duration,
 };
 
-pub(super) const LIMIT: usize = 5;
+pub(super) const LIMIT: usize = 10;
+
+pub(super) fn session_slots(session: &Value) -> usize {
+    match (
+        session["extendedWorkerSlots"].as_u64(),
+        session["maxConcurrentJobs"].as_u64(),
+    ) {
+        (Some(10), Some(5)) => LIMIT,
+        (_, Some(5)) => 5,
+        _ => 1,
+    }
+}
 struct Assignment {
     work: Value,
     session: Value,
@@ -130,14 +141,16 @@ pub(super) fn run<R: Runtime + Clone + Send>(
                             log.record(Ok(json!({"state":"idle"})));
                         }
                     }
-                    Ok(work) if dispatcher.session["maxConcurrentJobs"] != LIMIT => {
+                    Ok(work) if session_slots(&dispatcher.session) == 1 => {
                         log.record(dispatcher.execute_work(work, None));
                     }
                     Ok(work) => {
                         let slot = work["workerSlot"]
                             .as_u64()
                             .and_then(|id| usize::try_from(id).ok())
-                            .filter(|id| slots.contains(id))
+                            .filter(|id| {
+                                *id <= session_slots(&dispatcher.session) && slots.contains(id)
+                            })
                             .ok_or(Error("invalid_worker_slot"))?;
                         let assignment = Assignment {
                             work,
@@ -177,7 +190,7 @@ mod tests {
         next: Arc<AtomicUsize>,
         receipts: Arc<Mutex<Vec<Value>>>,
         stop: Arc<AtomicBool>,
-        parallel: bool,
+        slots: usize,
     }
     impl Runtime for Coordinator {
         fn quote(&self, _: &[u8]) -> Result<Value> {
@@ -189,16 +202,24 @@ mod tests {
             let payload = &req["payload"];
             let result = match req["action"].as_str().unwrap() {
                 "claim" => {
-                    assert_eq!(payload.get("freeSlots").is_some(), self.parallel);
+                    assert_eq!(payload.get("freeSlots").is_some(), (self.slots > 1));
+                    assert_eq!(payload.get("workerSlots").is_some(), self.slots == LIMIT);
+                    assert!(
+                        payload["freeSlots"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .all(|slot| slot.as_u64().unwrap() <= self.slots as u64)
+                    );
                     let index = self.next.fetch_add(1, Ordering::SeqCst);
-                    if index >= 6 {
+                    if index > LIMIT {
                         json!({"work":null})
                     } else {
                         let spec = models::spec(&json!({"prompt":"A red boat","seed":index}))?;
                         let mut work = json!({"minerId":"fixture","attemptId":format!("a{index}"),
                             "jobId":format!("j{index}"),"spec":spec,"inputHash":protocol::digest(&spec)?,
                             "deadline":crate::now()+60_000,"state":"offered"});
-                        if self.parallel {
+                        if self.slots > 1 {
                             work["workerSlot"] = payload["freeSlots"][0].clone();
                         }
                         json!({"work":protocol::seal(&work,&self.worker.encryption_key(),
@@ -216,7 +237,7 @@ mod tests {
                         protocol::verified(&payload["receipt"], &self.worker.signing_key())?;
                     let mut receipts = self.receipts.lock().unwrap();
                     receipts.push(receipt.clone());
-                    if receipts.len() == 6 {
+                    if receipts.len() == LIMIT + 1 {
                         self.stop.store(true, Ordering::SeqCst);
                     }
                     json!({"jobId":receipt["jobId"],"outputHash":receipt["outputHash"]})
@@ -235,7 +256,7 @@ mod tests {
         active: AtomicUsize,
         peak: AtomicUsize,
         submissions: AtomicUsize,
-        parallel: bool,
+        slots: usize,
     }
     impl Http for ProviderHttp {
         fn bytes(&self, r: Request) -> Result<Vec<u8>> {
@@ -245,10 +266,10 @@ mod tests {
                 self.peak.fetch_max(active, Ordering::SeqCst);
                 self.submissions.fetch_add(1, Ordering::SeqCst);
                 // Keep the first batch inside the real provider submit path
-                // until all five are in flight. Bound the wait on regressions.
+                // until all slots are in flight. Bound the wait on regressions.
                 let expiry = Instant::now() + Duration::from_secs(5);
-                while self.parallel
-                    && self.peak.load(Ordering::SeqCst) < LIMIT
+                while (self.slots > 1)
+                    && self.peak.load(Ordering::SeqCst) < self.slots
                     && Instant::now() < expiry
                 {
                     thread::sleep(Duration::from_millis(5));
@@ -271,10 +292,10 @@ mod tests {
     }
 
     #[test]
-    fn six_signed_jobs_use_five_slots_or_one_on_a_legacy_coordinator() {
-        for parallel in [true, false] {
+    fn signed_jobs_respect_negotiated_ten_five_and_serial_sessions() {
+        for slots in [1, 5, LIMIT] {
             let http = ProviderHttp {
-                parallel,
+                slots,
                 ..Default::default()
             };
             let stop = Arc::new(AtomicBool::new(false));
@@ -284,11 +305,14 @@ mod tests {
                 next: Default::default(),
                 receipts: Default::default(),
                 stop: stop.clone(),
-                parallel,
+                slots,
             };
             let mut session = json!({"sessionId":"session","expires":crate::now()+3_600_000});
-            if parallel {
-                session["maxConcurrentJobs"] = json!(LIMIT);
+            if slots > 1 {
+                session["maxConcurrentJobs"] = json!(5);
+            }
+            if slots == LIMIT {
+                session["extendedWorkerSlots"] = json!(LIMIT);
             }
             let mut worker = Worker {
                 miner_id: "fixture".into(),
@@ -311,14 +335,11 @@ mod tests {
                 run(&mut worker, &http, &stop).unwrap();
                 let _ = tx.send(());
             });
-            assert_eq!(
-                http.peak.load(Ordering::SeqCst),
-                if parallel { LIMIT } else { 1 }
-            );
-            assert_eq!(http.submissions.load(Ordering::SeqCst), 6);
+            assert_eq!(http.peak.load(Ordering::SeqCst), slots);
+            assert_eq!(http.submissions.load(Ordering::SeqCst), LIMIT + 1);
             let receipts = runtime.receipts.lock().unwrap();
-            assert_eq!(receipts.len(), 6);
-            for i in 0..6 {
+            assert_eq!(receipts.len(), LIMIT + 1);
+            for i in 0..=LIMIT {
                 let r = receipts
                     .iter()
                     .find(|r| r["jobId"] == format!("j{i}"))

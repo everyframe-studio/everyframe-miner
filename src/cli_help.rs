@@ -16,6 +16,7 @@ pub const COMMANDS: &[&str] = &[
     "offers",
     "offer",
     "offer-batch",
+    "fal-concurrency",
     "auto-offers",
     "jobs",
     "earnings",
@@ -196,6 +197,11 @@ pub fn render(command: &str) -> String {
             "Open a local browser page with a step-by-step setup guide, a live status dashboard, model offers, API keys and worker actions. It runs the same checks and asks the same questions as the terminal commands. Listens on 127.0.0.1 only; the printed link works once. On a remote server, forward the port with ssh -L. Closing the UI never stops your worker.",
             "  --port N    Local port (default 47117, or the next free one)\n  --no-open   Print the link without opening a browser\n  --network / --state-dir select the profile, as for other commands",
             "ui",
+        ),
+        "fal-concurrency" => (
+            "Show or set this miner's concurrent fal job limit. The default is 2. Shared provider account restrictions also apply.",
+            "  --limit N   Set a limit from 1 through 5. Omit to show the current setting.",
+            "fal-concurrency --limit 5",
         ),
         "auto-offers" => (
             "Preview provider costs or explicitly enable scoped automatic offers. Off by default. The attested worker refreshes prices and the coordinator enforces conservative estimated exposure limits. Only reviewed Fal units and complete OpenRouter video prices are eligible. Work value is not cash or guaranteed profit. Manual offer changes remove a model from automation. A compatible worker update is required; closing the dashboard does not stop automation.",

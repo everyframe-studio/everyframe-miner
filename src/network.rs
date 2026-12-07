@@ -225,6 +225,12 @@ fn enrollment_error(status: u16, bytes: &[u8]) -> Error {
 pub fn safe_url(input: &str, hosts: &[String]) -> Result<Url> {
     safe_url_stage(input, hosts, "initial")
 }
+pub(crate) fn matches_host_rule(host: &str, rule: &str) -> bool {
+    rule.strip_prefix("*.").map_or(host == rule, |suffix| {
+        host.strip_suffix(suffix)
+            .is_some_and(|prefix| prefix.len() > 1 && prefix.ends_with('.'))
+    })
+}
 fn safe_url_stage(input: &str, hosts: &[String], stage: &str) -> Result<Url> {
     let u = Url::parse(input).map_err(|_| {
         crate::destination_diagnostics::capture(input, hosts, stage, "invalid_url");
@@ -239,11 +245,7 @@ fn safe_url_stage(input: &str, hosts: &[String], stage: &str) -> Result<Url> {
         Some("port_disallowed")
     } else if u.fragment().is_some() {
         Some("fragment_disallowed")
-    } else if !hosts.iter().any(|h| {
-        h.strip_prefix("*.").map_or(host == h, |suffix| {
-            host.ends_with(&format!(".{suffix}")) && host != suffix
-        })
-    }) {
+    } else if !hosts.iter().any(|rule| matches_host_rule(host, rule)) {
         Some("host_not_allowed")
     } else {
         None

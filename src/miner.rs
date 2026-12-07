@@ -326,6 +326,7 @@ impl Miner<'_> {
                 "offer",
                 "offer-batch",
                 "offer-preview",
+                "fal-concurrency",
                 "automatic-offers",
                 "automatic-offers-preview",
                 "automatic-offers-policy",
@@ -366,7 +367,7 @@ impl Miner<'_> {
             // finite deadline; a timed-out policy save is never replayed.
             r.timeout = 30;
         }
-        let scoped_offer_reply = action == "offer-preview"
+        let compact_reply = matches!(action, "offer-preview" | "fal-concurrency")
             || (matches!(action, "offer" | "offer-batch") && payload["compact"] == true);
         let mut auth_body = Value::Null;
         if [
@@ -449,10 +450,16 @@ impl Miner<'_> {
                 && out["action"] == action
                 && out["minerId"] == c.invitation["minerId"]
                 && (n(&out["at"])? - now()).abs() < 30000
-                && (scoped_offer_reply
-                    || (n(&out["activeJobs"])? >= 0 && out["draining"].is_boolean())),
+                && (compact_reply || (n(&out["activeJobs"])? >= 0 && out["draining"].is_boolean())),
             "invalid_coordinator_response",
         )?;
+        if action == "fal-concurrency" {
+            need(
+                out["limit"].as_u64().is_some_and(|v| (1..=5).contains(&v))
+                    && (auth_body.get("limit").is_none() || out["limit"] == auth_body["limit"]),
+                "invalid_coordinator_response",
+            )?;
+        }
         Ok(out)
     }
     pub(crate) fn cloud<'a>(&'a self, c: &Context) -> Result<Cloud<'a>> {

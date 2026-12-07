@@ -190,10 +190,22 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             })
             .collect();
         let mut capabilities = json!({"models":models,"durationPolicy":1});
+        let limit = worker_pool::session_slots(&self.session);
         if let Some(slots) = slots
-            && self.session["maxConcurrentJobs"] == worker_pool::LIMIT
+            && limit > 1
         {
-            capabilities["freeSlots"] = json!(slots);
+            let free: Vec<_> = slots
+                .iter()
+                .copied()
+                .filter(|slot| *slot <= limit)
+                .collect();
+            if free.is_empty() {
+                return Ok(Value::Null);
+            }
+            capabilities["freeSlots"] = json!(free);
+            if limit == worker_pool::LIMIT {
+                capabilities["workerSlots"] = json!(limit);
+            }
         }
         if let Some(rows) = availability {
             capabilities["modelAvailability"] = rows;
@@ -289,6 +301,7 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
                 .keepalive(&self.session, &self.keys, &self.coordinator_key, deadline)?;
         let mut progress = crate::worker_progress::Reporter::new(&work, &keepalive);
         let mut retries = 0_u64;
+        let mut refreshed_after_rejection = false;
         if work["state"] == "offered" {
             let (start, _) = self.call("start", json!({"attemptId":attempt}))?;
             if start["permitted"] != true {
@@ -459,14 +472,7 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             };
             // Metadata only: never repeat a billable submission. The nonce-bound signed
             // response lets jobs already running adopt a newly reviewed CDN.
-            if self.session["mediaPolicy"] == 1
-                && let Ok((result, _)) = self.call("media_policy", json!({}))
-                && let Some(policy) = result.get("mediaPolicy")
-            {
-                let _ = self
-                    .provider
-                    .set_media_policy(policy, &self.chain, self.runtime.now());
-            }
+            self.refresh_media_policy();
             // A single large delivery already holds raw media, base64, signed
             // JSON and transport buffers. Bound that peak per VM while other
             // slots continue submitting, polling and heartbeating.
@@ -488,7 +494,38 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             };
             progress.emit("retrieving_output", json!({}), self.runtime.now());
             crate::execution_diagnostics::phase("output_retrieval");
-            let output = match self.provider.result(s(&reference)?, &work["spec"]) {
+            let mut output = self.provider.result(s(&reference)?, &work["spec"]);
+            if !refreshed_after_rejection
+                && matches!(&output, Err(e) if e.0 == "unapproved_destination")
+                && let Some(destination) = crate::destination_diagnostics::current()
+                && destination["rule"] == "host_not_allowed"
+                && let Some(host) = destination["host"].as_str()
+                && let Ok(model) = models::info(s(&work["spec"]["model"])?)
+                && let Some(provider) = model["provider"].as_str()
+                && self.runtime.now() < deadline
+            {
+                refreshed_after_rejection = true;
+                if self.refresh_media_policy().is_some_and(|policy| {
+                    policy["providers"][provider]
+                        .as_array()
+                        .is_some_and(|rules| {
+                            rules
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .any(|rule| crate::network::matches_host_rule(host, rule))
+                        })
+                }) && self.runtime.now() < deadline
+                {
+                    retries += 1;
+                    progress.emit(
+                        "output_fetch_retry",
+                        json!({"code":"media_policy_refreshed","retries":retries}),
+                        self.runtime.now(),
+                    );
+                    output = self.provider.result(s(&reference)?, &work["spec"]);
+                }
+            }
+            let output = match output {
                 Ok(v) => v,
                 Err(e) => {
                     if crate::submission::transient_poll(e.0) {
@@ -579,6 +616,17 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         }
         Ok(json!({"state":"deadline_exceeded"}))
     }
+    fn refresh_media_policy(&mut self) -> Option<Value> {
+        if self.session["mediaPolicy"] != 1 {
+            return None;
+        }
+        let (mut result, _) = self.call("media_policy", json!({})).ok()?;
+        let policy = result.as_object_mut()?.remove("mediaPolicy")?;
+        self.provider
+            .set_media_policy(&policy, &self.chain, self.runtime.now())
+            .ok()?;
+        Some(policy)
+    }
     fn pause_provider_for(&mut self, spec: &Value, category: &str) {
         if !pauses_provider(category) {
             return;
@@ -631,10 +679,17 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         if let Some(account) = crate::submission::rejected(reason) {
             self.pause_provider_for(&work["spec"], account);
         }
-        let category = budget_wire_reason(
-            report_category(reason),
-            self.session["providerBudgetPolicy"] == 1,
-        );
+        let destination_rejected = phase == "output_retrieval"
+            && reason == "unapproved_destination"
+            && self.session["outputRetrievalPolicy"] == 1;
+        let category = if destination_rejected {
+            "output_retrieval_failed"
+        } else {
+            budget_wire_reason(
+                report_category(reason),
+                self.session["providerBudgetPolicy"] == 1,
+            )
+        };
         if reason != crate::provider_budget::EXHAUSTED {
             self.pause_provider_for(&work["spec"], category);
         }
@@ -642,15 +697,16 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         let mut refusal = refusal.filter(|_| category.starts_with("provider_"));
         let mut detail =
             detail.filter(|_| category.starts_with("provider_") || category == "output_invalid");
-        let mut diagnostic = (self.session["workerDiagnostics"] == 1).then(|| {
-            crate::worker_diagnostic::report_with_destination(
-                phase,
-                reason,
-                &work["spec"],
-                reference,
-                self.session["destinationDiagnostics"] == 1,
-            )
-        });
+        let mut diagnostic =
+            (destination_rejected || self.session["workerDiagnostics"] == 1).then(|| {
+                crate::worker_diagnostic::report_with_destination(
+                    phase,
+                    reason,
+                    &work["spec"],
+                    reference,
+                    self.session["destinationDiagnostics"] == 1,
+                )
+            });
         crate::worker_trace::record(
             work,
             &json!({"phase":"worker_failed","code":reason,
@@ -676,7 +732,7 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             // A coordinator without refusal support refuses the extra field;
             // the category alone is still the right report.
             if result.is_err_and(|e| e.0 == "http_400") {
-                if diagnostic.is_some() {
+                if diagnostic.is_some() && !destination_rejected {
                     diagnostic = None;
                 } else if let Some(error) = &mut detail {
                     if !error.omit_http_status() {

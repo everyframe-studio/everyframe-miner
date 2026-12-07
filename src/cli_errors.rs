@@ -98,6 +98,7 @@ pub fn diagnostic(error: &Error, args: Option<&Args>) -> Value {
                 .unwrap_or_else(|| "Run everycli help to see available commands.".into());
             (message, next)
         }
+        "invalid_fal_concurrency" => ("The fal concurrency limit must be a whole number from 1 to 5.".into(), "Run everycli fal-concurrency to view the current limit.".into()),
         "invalid_discount" => ("--discount-pct must be between 0 and 99.90, with at most two decimal places.".into(), "Example: everycli offer --model MODEL --discount-pct 10".into()),
         "conflicting_offer_options" => ("Offers cannot combine --discount-pct with --withdraw.".into(), "Choose a discount to set an offer, or --withdraw to remove it. Run everycli help offer for examples.".into()),
         "conflicting_batch_offer_options" => ("Choose one batch action: set a discount, keep saved discounts, or withdraw offers.".into(), "Do not combine --keep-discounts with --discount-pct or --withdraw. Run everycli help offer-batch for examples.".into()),

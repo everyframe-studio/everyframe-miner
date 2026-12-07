@@ -613,6 +613,7 @@ pub fn render(command: &str, value: &Value) -> String {
     }
     let rows = |key: &str| value[key].as_array().cloned().unwrap_or_default();
     match command {
+        "fal-concurrency" => format!("Concurrent fal jobs per miner: {}", value["limit"]),
         "auto-offers" => {
             if value["preview"]["rows"].is_array() {
                 let data = value["preview"]["rows"]

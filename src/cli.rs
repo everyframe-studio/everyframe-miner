@@ -17,7 +17,7 @@ pub const HELP: &str = "everycli · EveryFrame miner tools
 Usage: everycli COMMAND [options]
 
 Setup: setup (guided), terms, register-hotkey, set-api-keys, remove-api-key, init, reconnect
-Manage: health, doctor, status, providers, balances, offers, offer, offer-batch, auto-offers, jobs, earnings, deploy, activate,
+Manage: health, doctor, status, providers, balances, offers, offer, offer-batch, fal-concurrency, auto-offers, jobs, earnings, deploy, activate,
         apply-api-keys, resume, worker-update, stop, start, reconcile, delete, logs, label
 Browser: ui (local setup guide and status dashboard on 127.0.0.1)
 CLI updates: update, auto-update (--enable / --disable)
@@ -265,6 +265,7 @@ pub fn parse(args: &[String]) -> Result<Args> {
             "offer",
             "offer-batch",
             "auto-offers",
+            "fal-concurrency",
             "jobs",
             "earnings",
             "deploy",
@@ -291,6 +292,7 @@ pub fn parse(args: &[String]) -> Result<Args> {
     }
     let allowed = match out.command.as_str() {
         "auto-update" => vec!["--enable", "--disable"],
+        "fal-concurrency" => vec!["--limit"],
         "auto-offers" => vec![
             "--enable",
             "--disable",
@@ -1082,6 +1084,15 @@ pub fn run_with(
         "status" => miner.status(),
         "providers" => miner.providers(),
         "balances" => miner.balances(args.flag("--publish")),
+        "fal-concurrency" => {
+            let mut payload = json!({});
+            if let Some(raw) = args.get("--limit") {
+                let limit: u8 = raw.parse().map_err(|_| Error("invalid_fal_concurrency"))?;
+                need((1..=5).contains(&limit), "invalid_fal_concurrency")?;
+                payload["limit"] = json!(limit);
+            }
+            miner.api(&miner.load(false)?, "fal-concurrency", payload)
+        }
         "offers" => miner.offers(),
         "auto-offers" => miner.automatic_offers(args, confirm),
         "earnings" => miner.earnings(),
