@@ -1256,6 +1256,22 @@
           "when": "Close and reopen a running everycli ui after updating the CLI."
         }
       ]
+    },
+    {
+      "version": "v1.3.7",
+      "title": "Default offers for new provider models",
+      "changes": [
+        "Set a fixed discount per provider in the Models dashboard or with everycli auto-offers --new-models. The coordinator offers newly supported, eligible models at that discount even when the dashboard is closed.",
+        "Existing offers and withdrawals keep their terms. You can change or disable the default at any time."
+      ],
+      "workerUpdate": "not_required",
+      "actions": [
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Reopen a running everycli ui to see the new provider settings."
+        }
+      ]
     }
   ]
 }
