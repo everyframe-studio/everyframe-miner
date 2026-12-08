@@ -306,7 +306,9 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         let delivery_policy = self.session["outputDeliveryPolicy"] == 1;
         let poll_completion = self.session["completionStatusPolicy"] == 1;
         let heartbeat_until = if delivery_policy {
-            deadline.saturating_add(18 * 60_000)
+            deadline
+                .saturating_add(18 * 60_000)
+                .min(self.runtime.now().saturating_add(30 * 60_000))
         } else {
             deadline
         };
