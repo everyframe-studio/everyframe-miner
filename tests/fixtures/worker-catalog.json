@@ -1952,6 +1952,34 @@
     {
       "model": "studio/revana/magi-2",
       "hash": "be0ada2ae0e65c185e25db49268eb7e6fe698c4e89e5fe8cbcd330209772f080"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan/text-to-video",
+      "hash": "191ec5f16d92c7038a95591491a0e8179760e862e0163bbc91a21fd63e75d2ed"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan/image-to-video",
+      "hash": "a7495cb892b990e6eace9a3af6775107e6b92f76050656a8ff1a177956b00c0a"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan/reference-to-video",
+      "hash": "8ce26c8a5b202c40413595c5f0d982370cb8a3e2a0d3a772427e606d228e2fc8"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan/video-to-video",
+      "hash": "b9a1ef9e107e58e1b0beb7f6f0cc500f293f0ae78211a621c755a6ad01c6d7df"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan/video-extension",
+      "hash": "4c3e52cb68bf748fc4383ae34b3069d1006cf18ff8aeb6185c71e00710336df3"
+    },
+    {
+      "model": "direct/google/nano-banana-3",
+      "hash": "84bb2f69888bc88ee9f8028ae1c3640055d3887835558dfa1a4c9e26c80904e2"
+    },
+    {
+      "model": "studio/media/openrouter/google/gemini-nano-banana-3",
+      "hash": "4e19659064ae688779f74f096fdb687fc5e5eea66797c273f6dcc84084102daf"
     }
   ],
   "numeric": {
