@@ -84,6 +84,33 @@ pub fn validate(args: &Args) -> Result<()> {
         .filter(|f| args.flag(f))
         .count();
     need(selected <= 1, "conflicting_automatic_offer_options")?;
+    if args.flag("--new-models") {
+        need(
+            selected == 1 && !args.flag("--preview"),
+            "conflicting_automatic_offer_options",
+        )?;
+        let provider = args.required("--provider")?;
+        need(
+            invitation::PROVIDERS.iter().any(|(p, _)| *p == provider),
+            "new_model_provider_unsupported",
+        )?;
+        need(
+            args.options.keys().all(|k| {
+                matches!(
+                    k.as_str(),
+                    "--network" | "--state-dir" | "--provider" | "--discount-pct"
+                )
+            }),
+            "invalid_option",
+        )?;
+        if args.flag("--enable") {
+            invitation::discount(args.required("--discount-pct")?)?;
+        } else {
+            need(args.get("--discount-pct").is_none(), "invalid_option")?;
+        }
+        return Ok(());
+    }
+    need(args.get("--discount-pct").is_none(), "invalid_option")?;
     if let Some(provider) = args.get("--provider") {
         need(
             ["fal", "openrouter"].contains(&provider),
@@ -170,6 +197,69 @@ impl Miner<'_> {
         }
         Ok(out)
     }
+    fn change_new_model_default(
+        &self,
+        c: &Context,
+        args: &Args,
+        status: Value,
+        confirm: &dyn Fn(&str) -> Result<()>,
+    ) -> Result<Value> {
+        let provider = args.required("--provider")?;
+        let defaults = status["newModelDefaults"]
+            .as_array()
+            .ok_or(Error("new_model_defaults_unsupported"))?;
+        let current = defaults
+            .iter()
+            .find(|p| p["provider"] == provider)
+            .ok_or(Error("new_model_provider_unsupported"))?;
+        let revision = current["revision"]
+            .as_u64()
+            .filter(|r| *r < 9007199254740991)
+            .ok_or(Error("invalid_coordinator_response"))?;
+        let bp = args
+            .get("--discount-pct")
+            .map(invitation::discount)
+            .transpose()?;
+        let discount = json!(bp);
+        if current.get("discountBp") == Some(&discount) {
+            return Ok(status);
+        }
+        let request = json!({"mode":"new-models","provider":provider,"expectedPolicyRevision":revision,"discountBp":discount});
+        let review = crate::protocol::digest(&json!([status["minerId"], request]))?;
+        let description = match bp {
+            Some(bp) => format!(
+                "Publish a bid at {:.2}% off for each newly supported {provider} model? Future bids can incur provider charges and this rule has no spending cap.",
+                bp as f64 / 100.
+            ),
+            None => format!("Stop publishing bids on new {provider} models?"),
+        };
+        confirm(&format!(
+            "{description} Existing bids keep their terms.\nReview ID: {review}"
+        ))?;
+        let result = self
+            .api(c, "automatic-offers-policy", request)
+            .map_err(|e| match e.0 {
+                "automatic_offer_policy_changed"
+                | "worker_capabilities_required"
+                | "coordinator_auth_rejected"
+                | "http_400"
+                | "http_403"
+                | "http_409"
+                | "http_429" => e,
+                _ => Error("automatic_offer_result_unknown"),
+            })?;
+        need(
+            result["newModelDefaults"].as_array().is_some_and(|rows| {
+                rows.iter().any(|row| {
+                    row["provider"] == provider
+                        && row["revision"] == revision + 1
+                        && row.get("discountBp") == Some(&discount)
+                })
+            }),
+            "automatic_offer_result_unknown",
+        )?;
+        Ok(result)
+    }
     pub fn automatic_offers(
         &self,
         args: &Args,
@@ -187,6 +277,9 @@ impl Miner<'_> {
                 e
             }
         })?;
+        if args.flag("--new-models") {
+            return self.change_new_model_default(&c, args, status, confirm);
+        }
         let policies = status["automaticOffers"]["providers"]
             .as_array()
             .ok_or(Error("invalid_coordinator_response"))?;

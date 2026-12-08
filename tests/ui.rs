@@ -632,6 +632,16 @@ fn automatic_offer_actions_separate_read_only_previews_from_reviewed_mutations()
             .unwrap()
             .1
     );
+    let (fixed, changes) = ui::action_args(
+        &sh,
+        "new-model-default-set",
+        &json!({"provider":"wavespeed","discountPct":"5"}),
+    )
+    .unwrap();
+    assert!(
+        changes && fixed.flag("--new-models") && fixed.flag("--enable") && !fixed.flag("--yes")
+    );
+    assert_eq!(fixed.get("--discount-pct"), Some("5"));
     let mut bad = params;
     bad["yes"] = json!(true);
     assert!(ui::action_args(&sh, "auto-offers-enable", &bad).is_err());

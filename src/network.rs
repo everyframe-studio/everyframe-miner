@@ -171,6 +171,9 @@ fn batch_offer_error(status: u16, bytes: &[u8]) -> Error {
         && let Ok(v) = serde_json::from_slice::<Value>(bytes)
     {
         match (status, v["error"].as_str()) {
+            (409, Some("worker_capabilities_required")) => {
+                return Error("worker_capabilities_required");
+            }
             (409, Some("automatic_offer_policy_changed")) => {
                 return Error("automatic_offer_policy_changed");
             }

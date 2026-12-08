@@ -189,6 +189,7 @@ pub fn parse(args: &[String]) -> Result<Args> {
             "--abort",
             "--summary",
             "--preview",
+            "--new-models",
         ]
         .contains(&a)
         {
@@ -294,6 +295,8 @@ pub fn parse(args: &[String]) -> Result<Args> {
         "auto-update" => vec!["--enable", "--disable"],
         "fal-concurrency" => vec!["--limit"],
         "auto-offers" => vec![
+            "--new-models",
+            "--discount-pct",
             "--enable",
             "--disable",
             "--preview",

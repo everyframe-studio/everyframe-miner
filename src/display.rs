@@ -644,7 +644,7 @@ pub fn render(command: &str, value: &Value) -> String {
                     )
                 )
             } else {
-                let data = value["automaticOffers"]["providers"]
+                let mut data: Vec<Vec<String>> = value["automaticOffers"]["providers"]
                     .as_array()
                     .into_iter()
                     .flatten()
@@ -671,6 +671,26 @@ pub fn render(command: &str, value: &Value) -> String {
                         rows
                     })
                     .collect();
+                if let Some(defaults) = value["newModelDefaults"].as_array() {
+                    let mut enabled = false;
+                    for p in defaults {
+                        if let Some(bp) = p["discountBp"].as_u64() {
+                            enabled = true;
+                            data.push(vec![
+                                text(&p["provider"]),
+                                "New models".into(),
+                                format!("Fixed discount {:.2}%", bp as f64 / 100.),
+                            ]);
+                        }
+                    }
+                    if !enabled {
+                        data.push(vec![
+                            "New model defaults".into(),
+                            "Off".into(),
+                            "No provider selected".into(),
+                        ]);
+                    }
+                }
                 format!(
                     "Automatic offers\n{}\nWork value is not cash or guaranteed profit. Limits cover only this policy; manual work, other account use and hosting are excluded.\n",
                     table(&["PROVIDER / MODEL", "STATE", "DETAIL"], data)
