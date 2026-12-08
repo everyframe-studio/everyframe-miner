@@ -557,5 +557,35 @@
         ]
       }
     }
+  },
+  "studio/media/openrouter/google/gemini-nano-banana-3": {
+    "provider": "openrouter",
+    "apiModel": "google/gemini-nano-banana-3",
+    "name": "Nano Banana 3",
+    "kind": "image",
+    "maxReferences": 14,
+    "path": "/api/v1/chat/completions",
+    "deadlineMs": 480000,
+    "parameters": {
+      "negative": {
+        "type": "string",
+        "max": 50000
+      },
+      "quality": {
+        "enum": [
+          "medium"
+        ]
+      },
+      "editPrecision": {
+        "enum": [
+          "none"
+        ]
+      },
+      "maskIndex": {
+        "enum": [
+          -1
+        ]
+      }
+    }
   }
 }

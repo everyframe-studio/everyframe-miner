@@ -40,6 +40,7 @@ pub mod protocol;
 pub mod provider_budget;
 pub mod provider_error;
 pub mod provider_prices;
+mod pika_happywan;
 pub mod providers;
 pub mod reconnect;
 mod schema_provider;

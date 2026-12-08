@@ -388,3 +388,57 @@ fn pika_and_fal_video_downloads_share_the_bounded_media_limit() {
         );
     }
 }
+
+#[test]
+fn happywan_uses_each_mode_and_binds_requests_to_its_provider_job() {
+    for (mode, field) in [
+        ("text-to-video", None),
+        ("image-to-video", Some("first_frame_url")),
+        ("reference-to-video", Some("reference_image_urls")),
+        ("video-to-video", Some("video_url")),
+        ("video-extension", Some("video_url")),
+    ] {
+        let model = format!("studio/native/pika/alibaba/happywan/{mode}");
+        let m = models::info(&model).unwrap();
+        let spec = models::spec(
+            &json!({"model":model,"prompt":"A slow pan","references":m["exampleReferences"]}),
+        )
+        .unwrap();
+        let urls: Vec<_> = m["exampleReferences"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["url"].as_str().unwrap().to_owned())
+            .collect();
+        let (path, body) = everyframe_miner::native_media::body(&spec, &urls).unwrap();
+        assert_eq!(path, format!("/v1/media/alibaba/happywan/{mode}"));
+        assert!(body.get("aspect_ratio").is_none());
+        if let Some(key) = field {
+            assert_eq!(
+                body[key],
+                if key == "reference_image_urls" {
+                    json!(urls)
+                } else {
+                    json!(urls[0])
+                }
+            );
+        } else {
+            assert_eq!(body["ratio"], "16:9");
+            let http = Api::new(json!({"id":"media_job123","status":"queued"}));
+            assert_eq!(
+                Router::new(&http, keys()).submit(&spec).unwrap(),
+                "pika_media_job123"
+            );
+            assert!(http.calls.borrow()[0].url.ends_with(&path));
+        }
+        let status = Api::new(
+            json!({"id":"media_job123","status":"completed","model_id":format!("alibaba/happywan/{mode}")}),
+        );
+        assert_eq!(
+            Router::new(&status, keys())
+                .poll("pika_media_job123", &spec)
+                .unwrap(),
+            "COMPLETED"
+        );
+    }
+}

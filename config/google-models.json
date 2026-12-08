@@ -404,5 +404,50 @@
     "audio": true,
     "description": "Gemini Omni 1.2 Flash with native audio, 3–15 second generation, image/video references, editing and extension.",
     "flexibleGoogle": true
+  },
+  "direct/google/nano-banana-3": {
+    "provider": "google",
+    "vendor": "Google",
+    "deadlineMs": 480000,
+    "seed": false,
+    "maxPrompt": 1048576,
+    "feeMultiplier": 1,
+    "interaction": true,
+    "schemaUrl": "https://ai.google.dev/api/interactions-api",
+    "schemaCheckedAt": "2026-12-08",
+    "documentationCheckedAt": "2026-12-08",
+    "validationStatus": "documentation-reviewed",
+    "apiModel": "gemini-nano-banana-3",
+    "name": "Nano Banana 3 (Google direct)",
+    "kind": "image",
+    "family": "Nano Banana 3",
+    "params": {
+      "response_format": {
+        "type": "image",
+        "image_size": "1K",
+        "aspect_ratio": "1:1",
+        "mime_type": "image/jpeg",
+        "delivery": "inline"
+      },
+      "store": true,
+      "background": true
+    },
+    "mime": "image/jpeg",
+    "duration": null,
+    "resolution": "1k",
+    "aspect": "1:1",
+    "dimensions": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "codecs": [
+      "mjpeg"
+    ],
+    "audio": false,
+    "mediaPolicy": 2,
+    "description": "Gemini Nano Banana 3 image generation and editing.",
+    "flexibleGoogle": true
   }
 }
