@@ -79,6 +79,21 @@ pub fn pauses_provider(category: &str) -> bool {
 pub fn output_refused(code: &str) -> bool {
     matches!(code, "http_400" | "http_413" | "http_422")
 }
+fn happywan(model: &str) -> bool {
+    model.starts_with("studio/wavespeed/alibaba/happywan/")
+        || model.starts_with("studio/native/fal/alibaba/happy-wan/")
+        || model == "studio/openrouter/alibaba/happywan"
+}
+
+fn delivery_retry_ms(error: &Error, remaining_ms: i64) -> u64 {
+    let ms = match error.1 {
+        Some(crate::ErrorContext::RetryAfter(sec)) => sec.saturating_mul(1000),
+        _ if error.0 == "http_429" => 5000,
+        _ => 1000,
+    };
+    ms.max(1000).min(remaining_ms.max(0) as u64)
+}
+
 impl<R: Runtime, P: Provider> Worker<R, P> {
     pub fn enroll(&mut self) -> Result<()> {
         let challenge = protocol::verified(
@@ -96,8 +111,20 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         if self.chain["network"] == "finney" {
             binding["chain"] = self.chain.clone()
         };
+        let long_jobs = challenge["happyWanLongJobs"] == 1
+            && self.provider.models().iter().any(|id| happywan(id));
+        if long_jobs {
+            binding["happyWanLongJobs"] = json!(1);
+        }
         let evidence = self.runtime.quote(&protocol::report_data(&binding)?)?;
-        let session=protocol::verified(&self.runtime.post("/v1/attest",&json!({"challengeId":challenge["id"],"signingKey":binding["signingKey"],"encryptionKey":binding["encryptionKey"],"evidence":evidence}))?,&self.coordinator_key)?;
+        let mut request = json!({"challengeId":challenge["id"],"signingKey":binding["signingKey"],"encryptionKey":binding["encryptionKey"],"evidence":evidence});
+        if long_jobs {
+            request["happyWanLongJobs"] = json!(1);
+        }
+        let session = protocol::verified(
+            &self.runtime.post("/v1/attest", &request)?,
+            &self.coordinator_key,
+        )?;
         need(
             session["challengeId"] == challenge["id"]
                 && session["signingKey"] == self.keys.signing_key()
@@ -108,7 +135,14 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         Ok(())
     }
     pub fn call(&self, action: &str, payload: Value) -> Result<(Value, String)> {
-        let nonce = protocol::id();
+        self.call_with_nonce(action, payload, protocol::id())
+    }
+    fn call_with_nonce(
+        &self,
+        action: &str,
+        payload: Value,
+        nonce: String,
+    ) -> Result<(Value, String)> {
         let envelope = protocol::signed(
             &json!({"sessionId":self.session["sessionId"],"nonce":nonce,"time":self.runtime.now(),"action":action,"payload":payload}),
             &self.keys.signing,
@@ -130,7 +164,10 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         let budget = self.session["maxJobMs"]
             .as_i64()
             .unwrap_or(1_200_000)
-            .clamp(models::COORDINATOR_MAX_JOB_MS, models::max_job_ms());
+            .clamp(
+                models::COORDINATOR_MAX_JOB_MS,
+                crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64,
+            );
         Ok(self.session.is_null()
             || n(&self.session["expires"])? < self.runtime.now() + budget + 20000)
     }
@@ -293,12 +330,39 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         };
         let mut reference = work["providerRef"].clone();
         let mut grant = work["grantNonce"].clone();
-        let deadline = n(&work["deadline"])?;
+        let mut deadline = n(&work["deadline"])?;
+        let delivery_policy = self.session["outputDeliveryPolicy"] == 1;
+        let poll_completion = self.session["completionStatusPolicy"] == 1;
+        let heartbeat_until = if delivery_policy {
+            deadline.saturating_add(18 * 60_000).min(
+                self.runtime
+                    .now()
+                    .saturating_add(crate::worker_heartbeat::MAX_LIFETIME.as_millis() as i64),
+            )
+        } else {
+            deadline
+        };
+        let mut delivery_started = false;
+        if deadline.saturating_sub(self.runtime.now()) > 1_800_000 {
+            need(
+                work["spec"]["model"].as_str().is_some_and(happywan)
+                    && self.session["maxJobMs"]
+                        == crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64
+                    && deadline.saturating_sub(self.runtime.now())
+                        <= crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64
+                    && deadline <= n(&self.session["expires"])?,
+                "invalid_long_job",
+            )?;
+        }
+
         // The real runtime heartbeats on a separate bounded thread through
         // submit, result download and completion, not only between provider polls.
-        let keepalive =
-            self.runtime
-                .keepalive(&self.session, &self.keys, &self.coordinator_key, deadline)?;
+        let keepalive = self.runtime.keepalive(
+            &self.session,
+            &self.keys,
+            &self.coordinator_key,
+            heartbeat_until,
+        )?;
         let mut progress = crate::worker_progress::Reporter::new(&work, &keepalive);
         let mut retries = 0_u64;
         let mut refreshed_after_rejection = false;
@@ -470,6 +534,31 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
                 self.runtime.sleep(if nanoapi { 15000 } else { 1000 });
                 continue;
             };
+            if delivery_policy && !delivery_started {
+                // A nonce-bound reply pins one delivery window to the submitted
+                // attempt, including the wait for this VM's media memory lock.
+                for _ in 0..3 {
+                    if self.runtime.now() >= deadline {
+                        break;
+                    }
+                    match self.call(
+                        "output_ready",
+                        json!({"attemptId":attempt,"grantNonce":grant,"providerRef":reference}),
+                    ) {
+                        Ok((v, _)) => {
+                            deadline = n(&v["deadline"])?;
+                            delivery_started = true;
+                            break;
+                        }
+                        Err(e) if matches!(e.0, "http_401" | "http_409") => {
+                            return Ok(json!({"state":"reconcile"}));
+                        }
+                        Err(e) => self
+                            .runtime
+                            .sleep(delivery_retry_ms(&e, deadline - self.runtime.now())),
+                    }
+                }
+            }
             // Metadata only: never repeat a billable submission. The nonce-bound signed
             // response lets jobs already running adopt a newly reviewed CDN.
             self.refresh_media_policy();
@@ -552,7 +641,12 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             let value = json!({"protocol":1,"sessionId":self.session["sessionId"],"minerId":self.miner_id,"jobId":work["jobId"],"attemptId":attempt,"inputHash":work["inputHash"],"grantNonce":grant,"providerRef":reference,"outputHash":protocol::sha(&output.media),"bytes":output.media.len(),"providerResponseHash":output.response_hash});
             crate::execution_diagnostics::output(&output.media, s(&value["outputHash"])?);
             let receipt = protocol::signed(&value, &self.keys.signing)?;
-            let payload = json!({"receipt":receipt,"video":protocol::b64(&output.media)});
+            let mut payload = json!({"receipt":receipt,"video":protocol::b64(&output.media)});
+            if poll_completion {
+                payload["statusPolling"] = json!(true);
+            }
+            let mut check_receipt = false;
+            let mut upload_nonce = String::new();
             progress.emit(
                 "uploading_output",
                 json!({"bytes":output.media.len()}),
@@ -560,7 +654,38 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             );
             let mut refused = 0;
             while self.runtime.now() < deadline {
-                let completion = self.call("complete", payload.clone());
+                let completion = if check_receipt {
+                    let mut status = json!({"attemptId":attempt,"outputHash":value["outputHash"]});
+                    if self.session["cancelUploadPolicy"] == 1 {
+                        status["uploadNonce"] = json!(upload_nonce);
+                    }
+                    self.call("completion_status", status)
+                } else {
+                    upload_nonce = protocol::id();
+                    self.call_with_nonce("complete", payload.clone(), upload_nonce.clone())
+                };
+                let mut delay = 1000;
+                if poll_completion {
+                    match &completion {
+                        Ok((out, _)) if out["ok"] == false && out["state"] == "received" => {
+                            deadline = n(&out["deadline"])?;
+                            check_receipt = true;
+                            self.runtime.sleep(2000);
+                            continue;
+                        }
+                        Ok((out, _)) if check_receipt && out["state"] == "upload_required" => {
+                            check_receipt = false;
+                            continue;
+                        }
+                        Err(e) if !output_refused(e.0) => {
+                            check_receipt = true;
+                            delay = delivery_retry_ms(e, deadline - self.runtime.now());
+                        }
+                        _ => {}
+                    }
+                } else if let Err(e) = &completion {
+                    delay = delivery_retry_ms(e, deadline - self.runtime.now());
+                }
                 if let Err(e) = &completion {
                     retries += 1;
                     progress.emit(
@@ -610,7 +735,7 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
                     }
                     _ => refused = 0,
                 }
-                self.runtime.sleep(1000)
+                self.runtime.sleep(delay)
             }
             return Ok(json!({"state":"reconcile"}));
         }
@@ -873,6 +998,14 @@ impl Runtime for LiveRuntime {
         if let Some(session) = body["value"]["sessionId"].as_str() {
             r.headers.push(("x-session-id".into(), session.into()))
         };
+        if body["value"]["action"] == "complete" {
+            let envelope = &body["value"];
+            let attempt = &envelope["payload"]["receipt"]["value"]["attemptId"];
+            if let (Some(nonce), Some(attempt)) = (envelope["nonce"].as_str(), attempt.as_str()) {
+                r.headers.push(("x-upload-nonce".into(), nonce.into()));
+                r.headers.push(("x-upload-attempt".into(), attempt.into()));
+            }
+        }
         self.http.json(r)
     }
     fn quote(&self, data: &[u8]) -> Result<Value> {

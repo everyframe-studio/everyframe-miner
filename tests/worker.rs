@@ -12,6 +12,9 @@ use std::{
 
 #[derive(Default)]
 struct Options {
+    delivery_policy: bool,
+    long_job_challenge: bool,
+    wavespeed: bool,
     submit_error: bool,
     budget_policy: bool,
     media_policy: bool,
@@ -99,12 +102,15 @@ impl Runtime for Handle {
     }
     fn quote(&self, data: &[u8]) -> Result<Value> {
         assert_eq!(data.len(), 64);
-        Ok(json!({"synthetic":true}))
+        Ok(json!({"synthetic":true,"reportData":hex::encode(data)}))
     }
     fn post(&self, path: &str, body: &Value) -> Result<Value> {
         let value = match path {
             "/v1/challenge" => {
                 let mut v = json!({"id":"challenge","nonce":"nonce","minerId":"fixture-miner","expires":9999999});
+                if self.options.long_job_challenge {
+                    v["happyWanLongJobs"] = json!(1);
+                }
                 if self.options.bad_chain {
                     v["chain"] = json!({"network":"wrong"});
                 }
@@ -112,9 +118,24 @@ impl Runtime for Handle {
             }
             "/v1/attest" => {
                 assert_eq!(body["evidence"]["synthetic"], true);
+                let negotiated = self.options.wavespeed && self.options.long_job_challenge;
+                assert_eq!(body.get("happyWanLongJobs").is_some(), negotiated);
+                let mut binding = json!({"protocol":1,"minerId":"fixture-miner","challengeId":"challenge","nonce":"nonce","signingKey":body["signingKey"],"encryptionKey":body["encryptionKey"]});
+                if negotiated {
+                    binding["happyWanLongJobs"] = json!(1);
+                }
+                assert_eq!(
+                    body["evidence"]["reportData"],
+                    hex::encode(protocol::report_data(&binding)?)
+                );
                 *self.worker_key.borrow_mut() = body["signingKey"].as_str().unwrap().into();
                 *self.encryption_key.borrow_mut() = body["encryptionKey"].as_str().unwrap().into();
                 let mut reply = json!({"sessionId":"session","challengeId":"challenge","signingKey":body["signingKey"],"expires":9999999});
+                if self.options.delivery_policy {
+                    reply["completionStatusPolicy"] = json!(1);
+                    reply["outputDeliveryPolicy"] = json!(1);
+                    reply["cancelUploadPolicy"] = json!(1);
+                }
                 if self.options.media_policy {
                     reply["mediaPolicy"] = json!(1);
                 }
@@ -173,6 +194,23 @@ impl Runtime for Handle {
                         }
                         json!({})
                     }
+                    "output_ready" => {
+                        assert_eq!(request["payload"]["providerRef"], "provider-ref");
+                        json!({"deadline": 100000})
+                    }
+                    "completion_status" => {
+                        assert_eq!(
+                            request["payload"]["uploadNonce"].as_str().unwrap().len(),
+                            48
+                        );
+                        if self.complete.get() == 1 {
+                            json!({"ok":false,"state":"upload_required","deadline":100000})
+                        } else if self.clock.get() < 15000 {
+                            json!({"ok":false,"state":"received","deadline":100000})
+                        } else {
+                            json!({"ok":true,"jobId":"job","outputHash":request["payload"]["outputHash"]})
+                        }
+                    }
                     "complete" => {
                         std::thread::sleep(std::time::Duration::from_millis(
                             self.options.blocking_ms,
@@ -183,6 +221,17 @@ impl Runtime for Handle {
                         )?;
                         self.receipts.borrow_mut().push(request["payload"].clone());
                         self.complete.set(self.complete.get() + 1);
+                        if self.options.delivery_policy {
+                            assert_eq!(request["payload"]["statusPolling"], true);
+                            return if self.complete.get() == 1 {
+                                Err(everyframe_miner::Failure(
+                                    "http_429",
+                                    Some(everyframe_miner::ErrorContext::RetryAfter(11)),
+                                ))
+                            } else {
+                                Err(Error("request_timeout"))
+                            };
+                        }
                         if let Some(code) = self.options.complete_error {
                             return Err(Error(code));
                         }
@@ -253,6 +302,9 @@ impl Provider for Handle {
         self.options.budget_report.clone()
     }
     fn models(&self) -> Vec<String> {
+        if self.options.wavespeed {
+            return vec!["studio/wavespeed/alibaba/happywan/text-to-video".into()];
+        }
         vec![models::DEFAULT_MODEL.into()]
     }
     fn set_retirements(&mut self, retired: &Value) {
@@ -612,6 +664,37 @@ fn submitted_work_resumes_without_another_charge() {
     assert_eq!(
         f.receipts.borrow()[0]["receipt"]["value"]["providerRef"],
         "old-ref"
+    );
+}
+#[test]
+fn finished_output_uses_delivery_window_and_checks_receipt_before_resending() {
+    let (mut w, f) = fixture(
+        Options {
+            delivery_policy: true,
+            ..Default::default()
+        },
+        json!({}),
+    );
+    assert_eq!(w.step().unwrap()["state"], "accepted");
+    assert_eq!(f.submits.get(), 1);
+    assert_eq!(f.complete.get(), 2);
+    assert!(f.clock.get() >= 15000);
+    let actions = f.calls.borrow();
+    let relevant: Vec<_> = actions
+        .iter()
+        .map(String::as_str)
+        .filter(|a| matches!(*a, "output_ready" | "complete" | "completion_status"))
+        .collect();
+    assert_eq!(
+        relevant,
+        [
+            "output_ready",
+            "complete",
+            "completion_status",
+            "complete",
+            "completion_status",
+            "completion_status"
+        ]
     );
 }
 #[test]
@@ -1308,6 +1391,23 @@ fn destination_policy_refresh_recovers_only_the_approved_output() {
             assert_eq!(diagnostic["code"], "unapproved_destination");
             assert_eq!(diagnostic["phase"], "output_retrieval");
             assert_eq!(diagnostic["destination"]["rule"], "host_not_allowed");
+        }
+    }
+}
+
+#[test]
+fn happywan_session_capability_requires_a_signed_challenge_and_wavespeed_support() {
+    for long_job_challenge in [false, true] {
+        for wavespeed in [false, true] {
+            let (mut worker, _) = fixture(
+                Options {
+                    long_job_challenge,
+                    wavespeed,
+                    ..Default::default()
+                },
+                json!({}),
+            );
+            worker.enroll().unwrap();
         }
     }
 }

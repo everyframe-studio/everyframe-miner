@@ -1272,6 +1272,27 @@
           "when": "Reopen a running everycli ui to see the new provider settings."
         }
       ]
+    },
+    {
+      "version": "v1.3.8",
+      "title": "Longer HappyWan jobs and reliable output uploads",
+      "changes": [
+        "Eligible HappyWan jobs can use a longer generation deadline negotiated with the coordinator.",
+        "Finished jobs can request a separate delivery window. After an interrupted upload, the worker checks the signed receipt before sending the file again and respects the coordinator’s retry interval."
+      ],
+      "workerUpdate": "required",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "required",
+          "when": "Update the worker on the existing VM to enable negotiated HappyWan deadlines and output delivery recovery."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Reopen a running everycli ui to see the new provider settings."
+        }
+      ]
     }
   ]
 }
