@@ -1,5 +1,7 @@
 //! Bounded liveness independent of the serial, potentially billable worker loop.
 //! Never submits work, renews a session, changes offers or signs job receipts.
+pub const MAX_LIFETIME: std::time::Duration = std::time::Duration::from_secs(55 * 60);
+
 use crate::{Error, Result, need, protocol, worker::Runtime};
 use serde_json::{Value, json};
 use std::{
@@ -53,7 +55,7 @@ impl Guard {
         mut send: impl FnMut(Option<&Value>) -> bool + Send + 'static,
     ) -> Result<Self> {
         need(
-            !interval.is_zero() && !lifetime.is_zero() && lifetime <= Duration::from_secs(1800),
+            !interval.is_zero() && !lifetime.is_zero() && lifetime <= MAX_LIFETIME,
             "invalid_heartbeat_window",
         )?;
         let (stop, receive) = mpsc::sync_channel(128);

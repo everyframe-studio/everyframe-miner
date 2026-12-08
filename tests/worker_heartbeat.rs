@@ -136,5 +136,14 @@ fn heartbeat_window_is_bounded_and_drop_wakes_an_idle_thread() {
     drop(Guard::spawn(Duration::from_secs(15), Duration::from_secs(60), || {}).unwrap());
     assert!(start.elapsed() < Duration::from_secs(1));
     assert!(Guard::spawn(Duration::ZERO, Duration::from_secs(1), || {}).is_err());
-    assert!(Guard::spawn(Duration::from_secs(1), Duration::from_secs(1801), || {}).is_err());
+    let limit = worker_heartbeat::MAX_LIFETIME;
+    assert!(Guard::spawn(Duration::from_secs(1), limit, || {}).is_ok());
+    assert!(
+        Guard::spawn(
+            Duration::from_secs(1),
+            limit + Duration::from_millis(1),
+            || {}
+        )
+        .is_err()
+    );
 }
