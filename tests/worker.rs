@@ -134,6 +134,7 @@ impl Runtime for Handle {
                 if self.options.delivery_policy {
                     reply["completionStatusPolicy"] = json!(1);
                     reply["outputDeliveryPolicy"] = json!(1);
+                    reply["cancelUploadPolicy"] = json!(1);
                 }
                 if self.options.media_policy {
                     reply["mediaPolicy"] = json!(1);
@@ -198,6 +199,10 @@ impl Runtime for Handle {
                         json!({"deadline": 100000})
                     }
                     "completion_status" => {
+                        assert_eq!(
+                            request["payload"]["uploadNonce"].as_str().unwrap().len(),
+                            48
+                        );
                         if self.complete.get() == 1 {
                             json!({"ok":false,"state":"upload_required","deadline":100000})
                         } else if self.clock.get() < 15000 {
