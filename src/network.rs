@@ -393,6 +393,20 @@ impl Http for PublicHttp {
                     r.body = None;
                     continue;
                 }
+                if response.status().as_u16() == 429
+                    && u.host_str() == Some("subnet.everyframe.studio")
+                    && matches!(u.path(), "/mainnet/v1/action" | "/v1/action")
+                    && let Some(seconds) = response
+                        .headers()
+                        .get("retry-after")
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.parse::<u64>().ok())
+                {
+                    return Err(crate::Failure(
+                        "http_429",
+                        Some(crate::ErrorContext::RetryAfter(seconds)),
+                    ));
+                }
                 if !response.status().is_success()
                     && u.host_str() == Some("subnet.everyframe.studio")
                     && u.path().contains("/onboarding/")

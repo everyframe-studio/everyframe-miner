@@ -79,6 +79,15 @@ pub fn pauses_provider(category: &str) -> bool {
 pub fn output_refused(code: &str) -> bool {
     matches!(code, "http_400" | "http_413" | "http_422")
 }
+fn delivery_retry_ms(error: &Error, remaining_ms: i64) -> u64 {
+    let ms = match error.1 {
+        Some(crate::ErrorContext::RetryAfter(sec)) => sec.saturating_mul(1000),
+        _ if error.0 == "http_429" => 5000,
+        _ => 1000,
+    };
+    ms.max(1000).min(remaining_ms.max(0) as u64)
+}
+
 impl<R: Runtime, P: Provider> Worker<R, P> {
     pub fn enroll(&mut self) -> Result<()> {
         let challenge = protocol::verified(
@@ -293,12 +302,23 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         };
         let mut reference = work["providerRef"].clone();
         let mut grant = work["grantNonce"].clone();
-        let deadline = n(&work["deadline"])?;
+        let mut deadline = n(&work["deadline"])?;
+        let delivery_policy = self.session["outputDeliveryPolicy"] == 1;
+        let poll_completion = self.session["completionStatusPolicy"] == 1;
+        let heartbeat_until = if delivery_policy {
+            deadline.saturating_add(18 * 60_000)
+        } else {
+            deadline
+        };
+        let mut delivery_started = false;
         // The real runtime heartbeats on a separate bounded thread through
         // submit, result download and completion, not only between provider polls.
-        let keepalive =
-            self.runtime
-                .keepalive(&self.session, &self.keys, &self.coordinator_key, deadline)?;
+        let keepalive = self.runtime.keepalive(
+            &self.session,
+            &self.keys,
+            &self.coordinator_key,
+            heartbeat_until,
+        )?;
         let mut progress = crate::worker_progress::Reporter::new(&work, &keepalive);
         let mut retries = 0_u64;
         let mut refreshed_after_rejection = false;
@@ -470,6 +490,31 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
                 self.runtime.sleep(if nanoapi { 15000 } else { 1000 });
                 continue;
             };
+            if delivery_policy && !delivery_started {
+                // A nonce-bound reply pins one delivery window to the submitted
+                // attempt, including the wait for this VM's media memory lock.
+                for _ in 0..3 {
+                    if self.runtime.now() >= deadline {
+                        break;
+                    }
+                    match self.call(
+                        "output_ready",
+                        json!({"attemptId":attempt,"grantNonce":grant,"providerRef":reference}),
+                    ) {
+                        Ok((v, _)) => {
+                            deadline = n(&v["deadline"])?;
+                            delivery_started = true;
+                            break;
+                        }
+                        Err(e) if matches!(e.0, "http_401" | "http_409") => {
+                            return Ok(json!({"state":"reconcile"}));
+                        }
+                        Err(e) => self
+                            .runtime
+                            .sleep(delivery_retry_ms(&e, deadline - self.runtime.now())),
+                    }
+                }
+            }
             // Metadata only: never repeat a billable submission. The nonce-bound signed
             // response lets jobs already running adopt a newly reviewed CDN.
             self.refresh_media_policy();
@@ -552,7 +597,11 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             let value = json!({"protocol":1,"sessionId":self.session["sessionId"],"minerId":self.miner_id,"jobId":work["jobId"],"attemptId":attempt,"inputHash":work["inputHash"],"grantNonce":grant,"providerRef":reference,"outputHash":protocol::sha(&output.media),"bytes":output.media.len(),"providerResponseHash":output.response_hash});
             crate::execution_diagnostics::output(&output.media, s(&value["outputHash"])?);
             let receipt = protocol::signed(&value, &self.keys.signing)?;
-            let payload = json!({"receipt":receipt,"video":protocol::b64(&output.media)});
+            let mut payload = json!({"receipt":receipt,"video":protocol::b64(&output.media)});
+            if poll_completion {
+                payload["statusPolling"] = json!(true);
+            }
+            let mut check_receipt = false;
             progress.emit(
                 "uploading_output",
                 json!({"bytes":output.media.len()}),
@@ -560,7 +609,36 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             );
             let mut refused = 0;
             while self.runtime.now() < deadline {
-                let completion = self.call("complete", payload.clone());
+                let completion = if check_receipt {
+                    self.call(
+                        "completion_status",
+                        json!({"attemptId":attempt,"outputHash":value["outputHash"]}),
+                    )
+                } else {
+                    self.call("complete", payload.clone())
+                };
+                let mut delay = 1000;
+                if poll_completion {
+                    match &completion {
+                        Ok((out, _)) if out["ok"] == false && out["state"] == "received" => {
+                            deadline = n(&out["deadline"])?;
+                            check_receipt = true;
+                            self.runtime.sleep(2000);
+                            continue;
+                        }
+                        Ok((out, _)) if check_receipt && out["state"] == "upload_required" => {
+                            check_receipt = false;
+                            continue;
+                        }
+                        Err(e) if !output_refused(e.0) => {
+                            check_receipt = true;
+                            delay = delivery_retry_ms(e, deadline - self.runtime.now());
+                        }
+                        _ => {}
+                    }
+                } else if let Err(e) = &completion {
+                    delay = delivery_retry_ms(e, deadline - self.runtime.now());
+                }
                 if let Err(e) = &completion {
                     retries += 1;
                     progress.emit(
@@ -610,7 +688,7 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
                     }
                     _ => refused = 0,
                 }
-                self.runtime.sleep(1000)
+                self.runtime.sleep(delay)
             }
             return Ok(json!({"state":"reconcile"}));
         }
