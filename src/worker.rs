@@ -166,7 +166,7 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             .unwrap_or(1_200_000)
             .clamp(
                 models::COORDINATOR_MAX_JOB_MS,
-                crate::worker_heartbeat::MAX_LIFETIME.as_millis() as i64,
+                crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64,
             );
         Ok(self.session.is_null()
             || n(&self.session["expires"])? < self.runtime.now() + budget + 20000)
@@ -347,9 +347,9 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             need(
                 work["spec"]["model"].as_str().is_some_and(happywan)
                     && self.session["maxJobMs"]
-                        == crate::worker_heartbeat::MAX_LIFETIME.as_millis() as i64
+                        == crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64
                     && deadline.saturating_sub(self.runtime.now())
-                        <= crate::worker_heartbeat::MAX_LIFETIME.as_millis() as i64
+                        <= crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64
                     && deadline <= n(&self.session["expires"])?,
                 "invalid_long_job",
             )?;

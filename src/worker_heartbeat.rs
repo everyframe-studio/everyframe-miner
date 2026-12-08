@@ -1,6 +1,9 @@
 //! Bounded liveness independent of the serial, potentially billable worker loop.
 //! Never submits work, renews a session, changes offers or signs job receipts.
-pub const MAX_LIFETIME: std::time::Duration = std::time::Duration::from_secs(55 * 60);
+pub const MAX_GENERATION: std::time::Duration = std::time::Duration::from_secs(55 * 60);
+// Keep reporting through the bounded transfer and receipt-validation windows.
+// LiveRuntime also caps the heartbeat at the signed session expiry.
+pub const MAX_LIFETIME: std::time::Duration = std::time::Duration::from_secs((55 + 15 + 3) * 60);
 
 use crate::{Error, Result, need, protocol, worker::Runtime};
 use serde_json::{Value, json};
