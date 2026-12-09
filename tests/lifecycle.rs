@@ -211,10 +211,10 @@ fn provision_hash_mismatch_never_commits_a_vm() {
         trust: r.trust.clone(),
         http: &http,
     };
-    assert_eq!(
-        miner.deploy(0.06, &|_| Ok(())).unwrap_err().0,
-        "unexpected_provision"
-    );
+    let error = miner.deploy(0.06, &|_| Ok(())).unwrap_err();
+    assert_eq!(error.0, "unexpected_provision");
+    let diagnostic = everyframe_miner::cli_errors::diagnostic(&error, None);
+    assert_eq!(diagnostic["cause"], "provision_compose_mismatch");
     assert!(
         !r.calls
             .borrow()
@@ -813,6 +813,147 @@ fn missing_local_journal_recovery_requires_explicit_owner_consent_and_never_muta
                 .all(|(p, _)| !p.contains("/cvms") || p.starts_with("GET "))
         );
     }
+}
+
+#[test]
+fn reconnect_archives_only_verified_abandoned_deployments() {
+    for case in [
+        "prepare",
+        "replacement",
+        "operator_retired",
+        "external_delete",
+        "declined",
+        "wrong_app",
+        "workspace_busy",
+        "online",
+        "active_job",
+        "cloud_error",
+        "commit",
+        "automatic",
+    ] {
+        let (mut r, _) = Rig::reconnect_fixture();
+        let app = json!("1".repeat(40));
+        let mut deployment = json!({"phase":"provision_intent","appId":null,"startedAt":123,
+            "provisionResponse":{"app_id":"3".repeat(40)}});
+        if case != "prepare" {
+            deployment["replacesAppId"] = app.clone();
+        }
+        r.status.borrow_mut()["online"] = json!(false);
+        r.status.borrow_mut()["attested"] = json!(false);
+        match case {
+            "operator_retired" => {
+                r.inv["appId"] = Value::Null;
+                r.inv["previousComposeHash"] = Value::Null;
+                r.status.borrow_mut()["appId"] = json!("0".repeat(40));
+            }
+            "external_delete" => deployment = json!({"phase":"running","appId":app}),
+            "wrong_app" => deployment["replacesAppId"] = json!("2".repeat(40)),
+            "workspace_busy" => r.cvms.borrow_mut().push(r.info.borrow().clone()),
+            "online" => r.status.borrow_mut()["online"] = json!(true),
+            "active_job" => r.status.borrow_mut()["activeJobs"] = json!(1),
+            "cloud_error" => *r.fail.borrow_mut() = "/cvms/paginated".into(),
+            "commit" => deployment["phase"] = json!("commit_intent"),
+            _ => {}
+        }
+        r.state().write("deployment", &deployment).unwrap();
+        let before = r.state().read("config", false).unwrap();
+        r.calls.borrow_mut().clear();
+        let result = if case == "automatic" {
+            r.miner().reconnect_authorization(None)
+        } else {
+            r.miner().reconnect(None, &|q| {
+                if case == "declined" && q.starts_with("Retire ") {
+                    Err(Error("declined"))
+                } else {
+                    Ok(())
+                }
+            })
+        };
+        if matches!(
+            case,
+            "prepare" | "replacement" | "operator_retired" | "external_delete"
+        ) {
+            result.unwrap();
+            assert_eq!(
+                r.state().read("deployment", false).unwrap(),
+                json!({}),
+                "{case}"
+            );
+            assert_eq!(
+                r.state().read("deployment-recovery", false).unwrap()[0]["deployment"],
+                deployment
+            );
+            assert_eq!(
+                r.state().read("credentials", false).unwrap()["FAL_KEY"],
+                r.credentials["FAL_KEY"]
+            );
+            assert_eq!(r.state().read("label", false).unwrap()["name"], "keep-me");
+            assert_eq!(r.miner().reconcile().unwrap()["phase"], "not_deployed");
+            assert_eq!(
+                r.miner()
+                    .deploy(0.06, &|_| Err(Error("cancelled")))
+                    .unwrap_err()
+                    .0,
+                "cancelled",
+                "fresh deployment must reach the cost confirmation: {case}"
+            );
+        } else {
+            assert!(result.is_err(), "{case}");
+            assert_eq!(
+                r.state().read("deployment", false).unwrap(),
+                deployment,
+                "{case}"
+            );
+            assert_eq!(r.state().read("config", false).unwrap(), before, "{case}");
+            assert!(r.recovered.borrow().is_none(), "{case}");
+        }
+        assert!(
+            r.calls
+                .borrow()
+                .iter()
+                .all(|(p, _)| p.starts_with("GET ") || p == "POST /" || p.contains("/onboarding/")),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn interrupted_reconnect_after_archive_reuses_the_recorded_owner_consent() {
+    let (r, _) = Rig::reconnect_fixture();
+    let preparation = json!({"phase":"provision_intent","appId":null,"startedAt":123});
+    r.state().write("deployment", &preparation).unwrap();
+    r.status.borrow_mut()["online"] = json!(false);
+    let mut before = json!({});
+    for name in ["config", "registration", "credentials"] {
+        before[name] = r.state().read(name, false).unwrap();
+    }
+    r.miner().reconnect(None, &|_| Ok(())).unwrap();
+    let mut after = json!({});
+    for name in ["config", "registration", "credentials"] {
+        after[name] = r.state().read(name, false).unwrap();
+    }
+    let intent = json!({"version":1,"before":before,"after":after,"deployment":preparation,
+        "archiveDeployment":true,"bindingRetired":true});
+    r.state().write("profile-recovery", &intent).unwrap();
+    r.calls.borrow_mut().clear();
+    r.miner().reconnect(None, &|_| Ok(())).unwrap();
+    assert!(r.calls.borrow().is_empty());
+    assert_eq!(
+        r.state()
+            .read("deployment-recovery", false)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    // A different previous deployment in the archive cannot authorize recovery.
+    r.state().write("deployment-recovery", &json!([])).unwrap();
+    r.state().write("profile-recovery", &intent).unwrap();
+    assert_eq!(
+        r.miner().reconnect(None, &|_| Ok(())).unwrap_err().0,
+        "reconnect_state_changed"
+    );
 }
 
 #[test]
