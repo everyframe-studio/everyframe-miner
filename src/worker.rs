@@ -82,6 +82,7 @@ pub fn output_refused(code: &str) -> bool {
 fn happywan(model: &str) -> bool {
     model.starts_with("studio/wavespeed/alibaba/happywan/")
         || model.starts_with("studio/native/fal/alibaba/happy-wan/")
+        || model.starts_with("studio/native/pika/alibaba/happywan/")
         || model == "studio/openrouter/alibaba/happywan"
 }
 

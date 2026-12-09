@@ -36,6 +36,7 @@ pub mod network;
 pub mod offer_catalog;
 pub mod onboarding;
 pub mod phala_error;
+mod pika_happywan;
 pub mod protocol;
 pub mod provider_budget;
 pub mod provider_error;

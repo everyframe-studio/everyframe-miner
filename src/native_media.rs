@@ -71,6 +71,12 @@ pub static MODELS: LazyLock<Value> = LazyLock::new(|| {
         assert!(models.get(id).is_none());
         models[id] = model.clone();
     }
+    let pika: Value = serde_json::from_str(include_str!("../config/pika-happywan-models.json"))
+        .expect("reviewed Pika HappyWan models");
+    for (id, model) in pika.as_object().unwrap() {
+        assert!(models.get(id).is_none());
+        models[id] = model.clone();
+    }
     models
 });
 
@@ -310,6 +316,9 @@ pub fn check_with(value: &Value, policy: &Value) -> Result<()> {
             "invalid_reference_type",
         )?;
         *counts.entry(role).or_default() += 1;
+    }
+    if policy["adapter"] == crate::pika_happywan::ADAPTER {
+        return crate::pika_happywan::check(input, policy, references);
     }
     let count = |role| *counts.get(role).unwrap_or(&0);
     if policy["adapter"] == "azure-foundry-mai" {
@@ -665,6 +674,9 @@ pub fn body(spec: &Value, urls: &[String]) -> Result<(String, Value)> {
 
 pub fn body_with(spec: &Value, m: &Value, urls: &[String]) -> Result<(String, Value)> {
     check_with(spec, m)?;
+    if m["adapter"] == crate::pika_happywan::ADAPTER {
+        return crate::pika_happywan::body(spec, m, urls);
+    }
     if m["asianMedia"] == true {
         return Ok((
             s(&m["apiPath"])?.into(),

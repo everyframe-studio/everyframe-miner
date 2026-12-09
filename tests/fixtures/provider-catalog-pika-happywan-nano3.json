@@ -1,0 +1,226 @@
+[
+  {
+    "model": "studio/native/pika/alibaba/happywan/text-to-video",
+    "provider": "pika",
+    "request": {
+      "model": "studio/native/pika/alibaba/happywan/text-to-video",
+      "prompt": "Waves wash across the shore",
+      "references": []
+    },
+    "spec": {
+      "model": "studio/native/pika/alibaba/happywan/text-to-video",
+      "input": {
+        "prompt": "Waves wash across the shore",
+        "parameters": {
+          "resolution": "720p",
+          "audio": true,
+          "duration": 5,
+          "aspect_ratio": "16:9"
+        },
+        "references": []
+      }
+    },
+    "hash": "92bbf2cc3ac7c126cceda05708742735b2529c816a35e421480ebbc73d1943e0"
+  },
+  {
+    "model": "studio/native/pika/alibaba/happywan/image-to-video",
+    "provider": "pika",
+    "request": {
+      "model": "studio/native/pika/alibaba/happywan/image-to-video",
+      "prompt": "Waves wash across the shore",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1000,
+          "mime": "image/png",
+          "role": "first",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0
+        }
+      ]
+    },
+    "spec": {
+      "model": "studio/native/pika/alibaba/happywan/image-to-video",
+      "input": {
+        "prompt": "Waves wash across the shore",
+        "parameters": {
+          "resolution": "720p",
+          "audio": true,
+          "duration": 5,
+          "aspect_ratio": "16:9"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1000,
+            "mime": "image/png",
+            "role": "first",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0
+          }
+        ]
+      }
+    },
+    "hash": "e575982b48905681e323dad20fa8e604553630ef194d93bb319254952dfae162"
+  },
+  {
+    "model": "studio/native/pika/alibaba/happywan/reference-to-video",
+    "provider": "pika",
+    "request": {
+      "model": "studio/native/pika/alibaba/happywan/reference-to-video",
+      "prompt": "Waves wash across the shore",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1000,
+          "mime": "image/png",
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0
+        }
+      ]
+    },
+    "spec": {
+      "model": "studio/native/pika/alibaba/happywan/reference-to-video",
+      "input": {
+        "prompt": "Waves wash across the shore",
+        "parameters": {
+          "resolution": "720p",
+          "audio": true,
+          "duration": 5,
+          "aspect_ratio": "16:9"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1000,
+            "mime": "image/png",
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0
+          }
+        ]
+      }
+    },
+    "hash": "033710d0d95840c28c3858d9d499d233e1e29df0f987dea0f77af4a78209cfbe"
+  },
+  {
+    "model": "studio/native/pika/alibaba/happywan/video-to-video",
+    "provider": "pika",
+    "request": {
+      "model": "studio/native/pika/alibaba/happywan/video-to-video",
+      "prompt": "Waves wash across the shore",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1000,
+          "mime": "video/mp4",
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5000
+        }
+      ]
+    },
+    "spec": {
+      "model": "studio/native/pika/alibaba/happywan/video-to-video",
+      "input": {
+        "prompt": "Waves wash across the shore",
+        "parameters": {
+          "resolution": "720p",
+          "audio": true
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1000,
+            "mime": "video/mp4",
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5000
+          }
+        ]
+      }
+    },
+    "hash": "d2e3c5c60896e9d696c04aefad7a65be108d1156ea5f182e82772c8da09cc196"
+  },
+  {
+    "model": "studio/native/pika/alibaba/happywan/video-extension",
+    "provider": "pika",
+    "request": {
+      "model": "studio/native/pika/alibaba/happywan/video-extension",
+      "prompt": "Waves wash across the shore",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1000,
+          "mime": "video/mp4",
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5000
+        }
+      ]
+    },
+    "spec": {
+      "model": "studio/native/pika/alibaba/happywan/video-extension",
+      "input": {
+        "prompt": "Waves wash across the shore",
+        "parameters": {
+          "resolution": "720p",
+          "audio": true,
+          "duration": 5
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1000,
+            "mime": "video/mp4",
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5000
+          }
+        ]
+      }
+    },
+    "hash": "334e361cc0a807f684b3aafdcfacb1f67ea94136d2d9e9550ad59824c883597c"
+  },
+  {
+    "model": "direct/google/nano-banana-3",
+    "provider": "google",
+    "request": {
+      "model": "direct/google/nano-banana-3",
+      "prompt": "A day at the beach"
+    },
+    "spec": {
+      "model": "direct/google/nano-banana-3",
+      "input": {
+        "response_format": {
+          "type": "image",
+          "image_size": "1K",
+          "aspect_ratio": "1:1",
+          "mime_type": "image/jpeg",
+          "delivery": "inline"
+        },
+        "store": true,
+        "background": true,
+        "prompt": "A day at the beach"
+      }
+    },
+    "hash": "6a714d4bf158cf0bd1ebe0e215b3d83322ff136341e683e2dccce83ee8e1796c"
+  }
+]

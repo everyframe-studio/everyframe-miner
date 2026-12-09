@@ -677,15 +677,20 @@ impl<'a> Router<'a> {
                 need(d["id"] == r, "provider_id_mismatch")?;
                 // Pika uses the selected route as model_id. Bind it whenever
                 // returned, including the keyframe/reference variant.
-                let (path, _) = crate::studio_video::body(
-                    spec,
-                    &spec["input"]["references"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|a| a["url"].as_str().unwrap().to_string())
-                        .collect::<Vec<_>>(),
-                )?;
+                let path = if m["adapter"] == crate::pika_happywan::ADAPTER {
+                    s(&m["apiPath"])?.to_owned()
+                } else {
+                    crate::studio_video::body(
+                        spec,
+                        &spec["input"]["references"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|a| a["url"].as_str().unwrap().to_string())
+                            .collect::<Vec<_>>(),
+                    )?
+                    .0
+                };
                 need(
                     d["model_id"].is_null()
                         || d["model_id"] == path.trim_start_matches("/v1/media/"),
@@ -1000,6 +1005,12 @@ impl Provider for Router<'_> {
             self.catalog.allows(s(&spec["model"])?),
             "provider_model_unavailable",
         )?;
+        if m["adapter"] == crate::pika_happywan::ADAPTER {
+            let urls = self.native_references(spec)?;
+            let (path, body) = crate::native_media::body_with(spec, m, &urls)?;
+            let id = reference(&self.api("pika", &path, Some(&body))?["id"])?;
+            return Ok(format!("pika_{id}"));
+        }
         if m["nativeMedia"] == true {
             return self.native_submit(spec, m);
         }
@@ -1200,7 +1211,7 @@ impl Provider for Router<'_> {
     }
     fn poll(&mut self, r: &str, spec: &Value) -> Result<String> {
         let (m, p) = self.context(spec)?;
-        if m["nativeMedia"] == true {
+        if m["nativeMedia"] == true && m["adapter"] != crate::pika_happywan::ADAPTER {
             return self.native_poll(r, spec, m);
         }
         if p == "google" && m["interaction"] == true {
@@ -1236,7 +1247,7 @@ impl Provider for Router<'_> {
     }
     fn result(&mut self, r: &str, spec: &Value) -> Result<Output> {
         let (m, p) = self.context(spec)?;
-        if m["nativeMedia"] == true {
+        if m["nativeMedia"] == true && m["adapter"] != crate::pika_happywan::ADAPTER {
             return self.native_result(r, spec, m);
         }
         if p == "google" && m["interaction"] == true {
@@ -1420,7 +1431,11 @@ impl Provider for Router<'_> {
                 self.download_bounded(
                     &p,
                     s(&data["output"]["video"]["url"])?,
-                    &["cdn.pika.art"],
+                    if m["adapter"] == crate::pika_happywan::ADAPTER {
+                        &["cdn.pika.art", "api.dev.pika.art"]
+                    } else {
+                        &["cdn.pika.art"]
+                    },
                     None,
                     &[],
                     128 * 1024 * 1024,

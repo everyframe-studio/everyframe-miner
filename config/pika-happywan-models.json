@@ -1,0 +1,368 @@
+{
+  "studio/native/pika/alibaba/happywan/text-to-video": {
+    "provider": "pika",
+    "adapter": "pika-happywan",
+    "apiModel": "alibaba/happywan/text-to-video",
+    "apiPath": "/v1/media/alibaba/happywan/text-to-video",
+    "app": "alibaba/happywan",
+    "name": "HappyWan · Text to Video (Pika)",
+    "vendor": "Alibaba",
+    "family": "HappyWan",
+    "kind": "video",
+    "mime": "video/mp4",
+    "nativeMedia": true,
+    "params": {
+      "resolution": "720p",
+      "audio": true,
+      "duration": 5,
+      "aspect_ratio": "16:9"
+    },
+    "nativeCapabilities": {
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "aspects": [
+        "adaptive",
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "durationRange": [
+        2,
+        45
+      ]
+    },
+    "seed": false,
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "deadlineMs": 720000,
+    "maxPrompt": 20000,
+    "feeMultiplier": 1,
+    "audio": true,
+    "referenceTransport": "owned-url",
+    "exampleReferences": [],
+    "schemaUrl": "https://dev.pika.art/llms/alibaba/happywan/text-to-video",
+    "schemaCheckedAt": "2026-12-08",
+    "validationStatus": "schema-checked",
+    "pricingRule": {
+      "secondMicrousd": {
+        "480p": 50000,
+        "720p": 100000,
+        "1080p": 200000
+      },
+      "expiresAt": "2026-12-22T00:00:00Z"
+    }
+  },
+  "studio/native/pika/alibaba/happywan/image-to-video": {
+    "provider": "pika",
+    "adapter": "pika-happywan",
+    "apiModel": "alibaba/happywan/image-to-video",
+    "apiPath": "/v1/media/alibaba/happywan/image-to-video",
+    "app": "alibaba/happywan",
+    "name": "HappyWan · Image to Video (Pika)",
+    "vendor": "Alibaba",
+    "family": "HappyWan",
+    "kind": "video",
+    "mime": "video/mp4",
+    "nativeMedia": true,
+    "params": {
+      "resolution": "720p",
+      "audio": true,
+      "duration": 5,
+      "aspect_ratio": "16:9"
+    },
+    "nativeCapabilities": {
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "aspects": [
+        "adaptive",
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "durationRange": [
+        2,
+        45
+      ]
+    },
+    "seed": false,
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "deadlineMs": 720000,
+    "maxPrompt": 20000,
+    "feeMultiplier": 1,
+    "audio": true,
+    "referenceTransport": "owned-url",
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1000,
+        "mime": "image/png",
+        "role": "first",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 0
+      }
+    ],
+    "schemaUrl": "https://dev.pika.art/llms/alibaba/happywan/image-to-video",
+    "schemaCheckedAt": "2026-12-08",
+    "validationStatus": "schema-checked",
+    "pricingRule": {
+      "secondMicrousd": {
+        "480p": 50000,
+        "720p": 100000,
+        "1080p": 200000
+      },
+      "expiresAt": "2026-12-22T00:00:00Z"
+    }
+  },
+  "studio/native/pika/alibaba/happywan/reference-to-video": {
+    "provider": "pika",
+    "adapter": "pika-happywan",
+    "apiModel": "alibaba/happywan/reference-to-video",
+    "apiPath": "/v1/media/alibaba/happywan/reference-to-video",
+    "app": "alibaba/happywan",
+    "name": "HappyWan · Reference to Video (Pika)",
+    "vendor": "Alibaba",
+    "family": "HappyWan",
+    "kind": "video",
+    "mime": "video/mp4",
+    "nativeMedia": true,
+    "params": {
+      "resolution": "720p",
+      "audio": true,
+      "duration": 5,
+      "aspect_ratio": "16:9"
+    },
+    "nativeCapabilities": {
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "aspects": [
+        "adaptive",
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "durationRange": [
+        2,
+        45
+      ]
+    },
+    "seed": false,
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "deadlineMs": 720000,
+    "maxPrompt": 20000,
+    "feeMultiplier": 1,
+    "audio": true,
+    "referenceTransport": "owned-url",
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1000,
+        "mime": "image/png",
+        "role": "image",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 0
+      }
+    ],
+    "schemaUrl": "https://dev.pika.art/llms/alibaba/happywan/reference-to-video",
+    "schemaCheckedAt": "2026-12-08",
+    "validationStatus": "schema-checked",
+    "pricingRule": {
+      "secondMicrousd": {
+        "480p": 50000,
+        "720p": 100000,
+        "1080p": 200000
+      },
+      "expiresAt": "2026-12-22T00:00:00Z"
+    }
+  },
+  "studio/native/pika/alibaba/happywan/video-to-video": {
+    "provider": "pika",
+    "adapter": "pika-happywan",
+    "apiModel": "alibaba/happywan/video-to-video",
+    "apiPath": "/v1/media/alibaba/happywan/video-to-video",
+    "app": "alibaba/happywan",
+    "name": "HappyWan · Video Edit (Pika)",
+    "vendor": "Alibaba",
+    "family": "HappyWan",
+    "kind": "video",
+    "mime": "video/mp4",
+    "nativeMedia": true,
+    "params": {
+      "resolution": "720p",
+      "audio": true
+    },
+    "nativeCapabilities": {
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "aspects": [
+        "adaptive",
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "durationRange": [
+        2,
+        45
+      ]
+    },
+    "seed": false,
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "deadlineMs": 720000,
+    "maxPrompt": 20000,
+    "feeMultiplier": 1,
+    "audio": true,
+    "referenceTransport": "owned-url",
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1000,
+        "mime": "video/mp4",
+        "role": "video",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 5000
+      }
+    ],
+    "schemaUrl": "https://dev.pika.art/llms/alibaba/happywan/video-to-video",
+    "schemaCheckedAt": "2026-12-08",
+    "validationStatus": "schema-checked",
+    "pricingRule": {
+      "secondMicrousd": {
+        "480p": 50000,
+        "720p": 100000,
+        "1080p": 200000
+      },
+      "expiresAt": "2026-12-22T00:00:00Z"
+    }
+  },
+  "studio/native/pika/alibaba/happywan/video-extension": {
+    "provider": "pika",
+    "adapter": "pika-happywan",
+    "apiModel": "alibaba/happywan/video-extension",
+    "apiPath": "/v1/media/alibaba/happywan/video-extension",
+    "app": "alibaba/happywan",
+    "name": "HappyWan · Video Extension (Pika)",
+    "vendor": "Alibaba",
+    "family": "HappyWan",
+    "kind": "video",
+    "mime": "video/mp4",
+    "nativeMedia": true,
+    "params": {
+      "resolution": "720p",
+      "audio": true,
+      "duration": 5
+    },
+    "nativeCapabilities": {
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ],
+      "aspects": [
+        "adaptive",
+        "21:9",
+        "16:9",
+        "4:3",
+        "1:1",
+        "3:4",
+        "9:16"
+      ],
+      "durationRange": [
+        2,
+        45
+      ]
+    },
+    "seed": false,
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "deadlineMs": 720000,
+    "maxPrompt": 20000,
+    "feeMultiplier": 1,
+    "audio": true,
+    "referenceTransport": "owned-url",
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1000,
+        "mime": "video/mp4",
+        "role": "video",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 5000
+      }
+    ],
+    "schemaUrl": "https://dev.pika.art/llms/alibaba/happywan/video-extension",
+    "schemaCheckedAt": "2026-12-08",
+    "validationStatus": "schema-checked",
+    "pricingRule": {
+      "secondMicrousd": {
+        "480p": 50000,
+        "720p": 100000,
+        "1080p": 200000
+      },
+      "expiresAt": "2026-12-22T00:00:00Z"
+    }
+  }
+}

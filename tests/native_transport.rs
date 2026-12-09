@@ -1,7 +1,7 @@
 use everyframe_miner::{
     Error, Result, models, native_media,
     network::{Http, Request},
-    protocol::{b64, digest},
+    protocol::{b64, digest, sha},
     providers::{Provider, Router},
 };
 use serde_json::{Value, json};
@@ -20,6 +20,12 @@ impl Http for Api {
         let url = url::Url::parse(&req.url).unwrap();
         let post = req.method == "POST";
         let adapter = self.model["adapter"].as_str().unwrap();
+        if url.host_str() == Some("api.everyframe.studio") && adapter == "pika-happywan" {
+            assert_eq!(req.method, "GET");
+            assert!(req.headers.is_empty());
+            self.calls.borrow_mut().push(req);
+            return Ok(reference_bytes(&self.model).to_vec());
+        }
         if req.url.contains("everyframe.studio") {
             self.calls.borrow_mut().push(req);
             return Ok(b"tampered".to_vec());
@@ -27,6 +33,7 @@ impl Http for Api {
         if url.host_str() == Some("imgen.x.ai")
             || url.host_str() == Some("vidgen.x.ai")
             || url.host_str() == Some("v3.fal.media")
+            || url.host_str() == Some("cdn.pika.art")
         {
             assert!(req.headers.is_empty());
             assert!(req.redirect_hosts.is_empty());
@@ -42,6 +49,7 @@ impl Http for Api {
             Some(match self.model["provider"].as_str().unwrap() {
                 "openai" => "api.openai.com",
                 "xai" => "api.x.ai",
+                "pika" => "api.dev.pika.art",
                 "openrouter" => "openrouter.ai",
                 "fal" => "queue.fal.run",
                 "azure-foundry" => "miner-fixture.services.ai.azure.com",
@@ -50,6 +58,7 @@ impl Http for Api {
         );
         let (header, value) = match self.model["provider"].as_str().unwrap() {
             "fal" => ("authorization", "Key fixture-secret"),
+            "pika" => ("X-API-Key", "fixture-secret"),
             "azure-foundry" => ("api-key", FOUNDRY_KEY),
             _ => ("authorization", "Bearer fixture-secret"),
         };
@@ -65,6 +74,10 @@ impl Http for Api {
                 return Err(Error("network_timeout"));
             }
             match adapter {
+                "pika-happywan" => {
+                    assert_eq!(url.path(), self.model["apiPath"].as_str().unwrap());
+                    json!({"id":"job_123","status":"queued"})
+                }
                 "azure-foundry-mai" => {
                     assert_eq!(url.path(), "/mai/v1/images/generations");
                     assert!(req.redirect_hosts.is_empty());
@@ -104,6 +117,10 @@ impl Http for Api {
                     json!({"request_id":"job_123"})
                 }
             }
+        } else if adapter == "pika-happywan" {
+            assert_eq!(url.path(), "/v1/media/jobs/job_123");
+            json!({"id":"job_123","status":"completed","model_id":self.model["apiModel"],
+                "output":{"media_type":"video","video":{"url":"https://cdn.pika.art/output.mp4"}}})
         } else if self.model["provider"] == "fal" {
             if url.path().ends_with("/status") {
                 assert!(url.path().ends_with("/requests/job_123/status"));
@@ -146,16 +163,35 @@ fn credentials() -> Value {
     json!({
         "OPENAI_API_KEY": "fixture-secret",
         "XAI_API_KEY": "fixture-secret",
+        "PIKA_API_KEY": "fixture-secret",
         "OPENROUTER_API_KEY": "fixture-secret",
         "FAL_KEY": "fixture-secret",
         "AZURE_FOUNDRY_CREDENTIALS": foundry.to_string(),
     })
 }
+fn reference_bytes(model: &Value) -> &'static [u8] {
+    if model["exampleReferences"][0]["mime"] == "video/mp4" {
+        b"synthetic-mp4"
+    } else {
+        PNG
+    }
+}
 fn spec(id: &str) -> Value {
+    let model = &native_media::MODELS[id];
+    if model["adapter"] == "pika-happywan" {
+        let bytes = reference_bytes(model);
+        let mut refs = model["exampleReferences"].clone();
+        for r in refs.as_array_mut().unwrap() {
+            r["sha256"] = json!(sha(bytes));
+            r["bytes"] = json!(bytes.len());
+        }
+        return models::spec(&json!({"model":id,"prompt":"A quiet lake","references":refs}))
+            .unwrap();
+    }
     models::spec(&json!({"model":id,"prompt":"A quiet lake"})).unwrap()
 }
 #[test]
-fn every_native_model_submits_once_and_returns_a_bound_bundle() {
+fn every_native_model_submits_once_and_returns_its_expected_output() {
     for (id, _) in native_media::MODELS
         .as_object()
         .unwrap()
@@ -171,9 +207,13 @@ fn every_native_model_submits_once_and_returns_a_bound_bundle() {
         let r = worker.submit(&spec).unwrap();
         assert_eq!(worker.poll(&r, &spec).unwrap(), "COMPLETED");
         let output = worker.result(&r, &spec).unwrap();
-        let bundle: Value = serde_json::from_slice(&output.media).unwrap();
-        assert_eq!(bundle["kind"], "native-media-bundle");
-        assert_eq!(bundle["parts"].as_array().unwrap().len(), 1);
+        if api.model["adapter"] == "pika-happywan" {
+            assert_eq!(output.media, b"synthetic-mp4");
+        } else {
+            let bundle: Value = serde_json::from_slice(&output.media).unwrap();
+            assert_eq!(bundle["kind"], "native-media-bundle");
+            assert_eq!(bundle["parts"].as_array().unwrap().len(), 1);
+        }
         assert_eq!(output.response_hash.len(), 64);
         assert_eq!(
             api.calls
@@ -200,7 +240,8 @@ fn deferred_jobs_recover_with_get_only_but_sync_results_are_never_replayed() {
         let spec = spec(id);
         let r = Router::new(&api, credentials()).submit(&spec).unwrap();
         let mut restarted = Router::new(&api, credentials());
-        if ["xai-images", "xai-videos"].contains(&model["adapter"].as_str().unwrap())
+        if ["xai-images", "xai-videos", "pika-happywan"]
+            .contains(&model["adapter"].as_str().unwrap())
             || model["provider"] == "fal"
         {
             assert_eq!(restarted.poll(&r, &spec).unwrap(), "COMPLETED");
@@ -246,7 +287,14 @@ fn invalid_or_missing_credentials_never_submit_and_timeouts_never_retry() {
                 .0,
             "network_timeout"
         );
-        assert_eq!(api.calls.borrow().len(), 1);
+        assert_eq!(
+            api.calls
+                .borrow()
+                .iter()
+                .filter(|r| r.method == "POST")
+                .count(),
+            1
+        );
     }
 }
 #[test]

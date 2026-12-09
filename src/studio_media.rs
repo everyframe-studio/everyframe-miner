@@ -463,10 +463,11 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
             a.push(json!({"type":"text","text":prompt}));
             json!(a)
         };
-        return Ok((
-            "/api/v1/chat/completions".into(),
-            json!({"model":model,"modalities":["image","text"],"messages":[{"role":"user","content":content}]}),
-        ));
+        let mut body = json!({"model":model,"modalities":["image","text"],"messages":[{"role":"user","content":content}]});
+        if model == "google/gemini-nano-banana-3" {
+            body["image_config"] = json!({"aspect_ratio":aspect,"image_size":"1K"});
+        }
+        return Ok(("/api/v1/chat/completions".into(), body));
     }
     let mut prompt = s(&v["prompt"])?.trim().to_string();
     if !negative.is_empty() {
