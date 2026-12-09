@@ -710,6 +710,16 @@ VM identity, and never deletes other resources. After deletion, confirm removal
 and final charges in Phala Billing. Provider subscriptions and other VMs are separate.
 An uncertain operation is journaled; do not deploy a duplicate or delete the profile.
 
+If you deleted the VM in Phala and an interrupted deployment reports
+`preparation_recovery_conflict`, check the Phala workspace, then run
+`everycli reconnect` with the original profile and hotkey. The CLI checks the
+coordinator binding and the cloud inventory before asking you to confirm
+retirement. It can also recover after an operator has already released the
+binding. It archives the old deployment record and retains saved API keys.
+Run `everycli doctor` and review a new `everycli deploy --max-hourly-usd LIMIT`.
+If the create request may already have been sent, use `everycli reconcile`
+to establish its outcome first.
+
 ### Move management to another computer
 
 Initialize the same hotkey and configure a Phala **workspace API token** for the

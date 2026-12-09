@@ -1389,14 +1389,22 @@ impl Miner<'_> {
         }
         state["provisionResponse"] = diagnostic;
         self.state.write("deployment", &state)?;
-        need(
-            matches("[0-9a-f]{40}", &p["app_id"])
-                && p["compose_hash"] == inv["composeHash"]
-                && p["os_image_hash"] == inv["osImageHash"]
-                && matches("[0-9a-fA-F]{64}", &p["app_env_encrypt_pubkey"])
-                && p["kms_info"]["slug"].is_string(),
-            "unexpected_provision",
-        )?;
+        let mismatch = if !matches("[0-9a-f]{40}", &p["app_id"]) {
+            Some("invalid_provision_app_id")
+        } else if p["compose_hash"] != inv["composeHash"] {
+            Some("provision_compose_mismatch")
+        } else if p["os_image_hash"] != inv["osImageHash"] {
+            Some("provision_os_image_mismatch")
+        } else if !matches("[0-9a-fA-F]{64}", &p["app_env_encrypt_pubkey"]) {
+            Some("invalid_provision_encryption_key")
+        } else if !p["kms_info"]["slug"].is_string() {
+            Some("invalid_provision_kms")
+        } else {
+            None
+        };
+        if let Some(reason) = mismatch {
+            return Err(Error("unexpected_provision").caused_by(&Error(reason)));
+        }
         state["phase"] = json!("provisioned");
         state["appId"] = p["app_id"].clone();
         state["encryptionKey"] = p["app_env_encrypt_pubkey"].clone();
@@ -2066,6 +2074,12 @@ impl Miner<'_> {
                 "preparation_recovery_conflict",
             )?;
         }
+        self.archive_deployment(&c.deployment, &c.invitation["minerId"])?;
+        Ok(
+            json!({"phase":"not_deployed","resolved":true,"cloudChanged":false,"next":"Uncommitted preparation archived. No VM was created, retried or deleted. Saved keys and hotkey profile are unchanged. You can now save API keys, then run everycli reconnect to refresh the signed deployment before deploying."}),
+        )
+    }
+    pub(crate) fn archive_deployment(&self, deployment: &Value, miner_id: &Value) -> Result<()> {
         let old = self.state.read("deployment-recovery", true)?;
         let mut history = if old.is_null() {
             vec![]
@@ -2077,19 +2091,15 @@ impl Miner<'_> {
         // Idempotent if interrupted after the archive write but before clearing.
         if !history
             .iter()
-            .any(|v| v["deployment"] == c.deployment && v["minerId"] == c.invitation["minerId"])
+            .any(|v| v["deployment"] == *deployment && v["minerId"] == *miner_id)
         {
-            history.push(
-                json!({"at":now(),"minerId":c.invitation["minerId"],"deployment":c.deployment}),
-            );
+            history.push(json!({"at":now(),"minerId":*miner_id,"deployment":*deployment}));
         }
         let archive = json!(history);
         need(archive.to_string().len() < 180_000, "recovery_archive_full")?;
         self.state.write("deployment-recovery", &archive)?;
         self.state.write("deployment", &json!({}))?;
-        Ok(
-            json!({"phase":"not_deployed","resolved":true,"cloudChanged":false,"next":"Uncommitted preparation archived. No VM was created, retried or deleted. Saved keys and hotkey profile are unchanged. You can now save API keys, then run everycli reconnect to refresh the signed deployment before deploying."}),
-        )
+        Ok(())
     }
     /// Evidence that an env PATCH carrying provider keys reached the worker:
     /// a ready, exact-policy session attested after the request, and the worker

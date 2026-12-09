@@ -165,6 +165,12 @@ impl Miner<'_> {
             flow.is_null() || flow["stage"] == "complete",
             "reconciliation_required",
         )?;
+        // A provision intent predates the create POST. Later intents may already
+        // have created a VM and must go through ordinary reconciliation.
+        let preparation = allow_retirement
+            && deployment["phase"] == "provision_intent"
+            && deployment.get("appId") == Some(&Value::Null)
+            && deployment["startedAt"].as_u64().is_some();
         need(
             [
                 "",
@@ -175,7 +181,8 @@ impl Miner<'_> {
                 "awaiting_attestation",
                 "awaiting_readmission",
             ]
-            .contains(&deployment["phase"].as_str().unwrap_or("")),
+            .contains(&deployment["phase"].as_str().unwrap_or(""))
+                || preparation,
             "reconciliation_required",
         )?;
         let registration = self.state.read("registration", true)?;
@@ -239,6 +246,73 @@ impl Miner<'_> {
             status["composeHash"] == inv["composeHash"],
             "reconnect_target_mismatch",
         )?;
+        let unbound = status["appId"] == "0".repeat(40);
+        let prior_app = if preparation {
+            &deployment["replacesAppId"]
+        } else {
+            &deployment["appId"]
+        };
+        if preparation {
+            need(
+                unbound || old["appId"].is_null() || old["appId"] == status["appId"],
+                "reconnect_target_mismatch",
+            )?;
+            need(
+                prior_app.is_null()
+                    || (matches("[0-9a-f]{40}", prior_app)
+                        && (unbound || status["appId"] == *prior_app)),
+                "reconnect_target_mismatch",
+            )?;
+            need(
+                status["online"] == false && status["activeJobs"] == 0,
+                "recovery_worker_still_online",
+            )?;
+            if unbound {
+                need(
+                    inv["appId"].is_null()
+                        && inv["previousComposeHash"].is_null()
+                        && status["draining"] == true
+                        && status["attested"] == false,
+                    "preparation_recovery_conflict",
+                )?;
+            }
+            need(
+                Cloud::new(self.http, &credentials)?.catalog("/cvms/paginated")?["items"]
+                    .as_array()
+                    .is_some_and(Vec::is_empty),
+                "preparation_recovery_conflict",
+            )?;
+        }
+        // Retirement by an operator can revoke the saved delegate before the
+        // miner clears the old journal. Verify the new signed grant and exact
+        // absence in Phala before archiving that journal.
+        let detached = allow_retirement && unbound && prior_app.is_string();
+        if detached {
+            need(
+                inv["appId"].is_null()
+                    && inv["previousComposeHash"].is_null()
+                    && crate::n(&inv["keyVersion"])? > crate::n(&old["keyVersion"])?
+                    && status["draining"] == true
+                    && status["activeJobs"] == 0
+                    && status["online"] == false,
+                "reconnect_target_mismatch",
+            )?;
+            let cloud = Cloud::new(self.http, &credentials)?;
+            match cloud.info(s(prior_app)?) {
+                Err(e) if e.0 == "phala_http_404" => {}
+                Err(e) => return Err(e),
+                Ok(_) => return Err(Error("remote_workload_exists_use_original_profile")),
+            }
+            need(
+                cloud.catalog("/cvms/paginated")?["items"]
+                    .as_array()
+                    .is_some_and(Vec::is_empty),
+                "preparation_recovery_conflict",
+            )?;
+            confirm(
+                "The coordinator retired the old binding. Confirm that you deleted this VM and selected the correct empty Phala workspace before archiving its local deployment record.",
+            )?;
+        }
         let mut binding_retired = false;
         // A VM deleted through this profile is normally replaced from its own
         // signed deployment. When Phala no longer lists that deployment's OS
@@ -252,7 +326,21 @@ impl Miner<'_> {
                 &Cloud::new(self.http, &credentials)?.catalog("/os-images")?,
                 &inv,
             );
-        if os_retired || (deployment["appId"].is_null() && status["appId"] != "0".repeat(40)) {
+        let missing_recorded_vm = allow_retirement
+            && deployment["appId"].is_string()
+            && deployment["phase"] != "deleted"
+            && status["appId"] == deployment["appId"]
+            && status["online"] == false
+            && status["activeJobs"] == 0
+            && match Cloud::new(self.http, &credentials)?.info(s(&deployment["appId"])?) {
+                Err(e) if e.0 == "phala_http_404" => true,
+                Err(e) => return Err(e),
+                Ok(_) => false,
+            };
+        if os_retired
+            || missing_recorded_vm
+            || (deployment["appId"].is_null() && status["appId"] != "0".repeat(40))
+        {
             need(allow_retirement, "deleted_workload_reconnect_required")?;
             let app = s(&status["appId"])?;
             let cloud = Cloud::new(self.http, &credentials)?;
@@ -267,14 +355,20 @@ impl Miner<'_> {
                 status["activeJobs"] == 0 && status["online"] == false,
                 "recovery_worker_still_online",
             )?;
-            need(
-                !cloud.catalog("/cvms/paginated")?["items"]
-                    .as_array()
-                    .ok_or(Error("invalid_cloud_catalog"))?
-                    .iter()
-                    .any(|v| v["name"] == inv["request"]["name"]),
-                "duplicate_vm_name",
-            )?;
+            let catalog = cloud.catalog("/cvms/paginated")?;
+            for vm in catalog["items"]
+                .as_array()
+                .ok_or(Error("invalid_cloud_catalog"))?
+            {
+                need(
+                    vm["name"].is_string() && matches("[0-9a-f]{40}", &vm["app_id"]),
+                    "invalid_cloud_catalog",
+                )?;
+                need(
+                    vm["name"] != inv["request"]["name"] && vm["app_id"] != app,
+                    "duplicate_vm_name",
+                )?;
+            }
             confirm(&if os_retired {
                 format!(
                     "Phala no longer offers the OS image of deleted app {app}, so it cannot be replaced as it was. Retire its coordinator binding and fetch the current reviewed deployment? Its old authorization will be revoked. This does not delete any VM, stop storage billing, or create a new VM."
@@ -325,6 +419,7 @@ impl Miner<'_> {
         }
         if let Some(app) = deployment["appId"].as_str()
             && !binding_retired
+            && !detached
         {
             need(
                 (inv["appId"] == app
@@ -368,7 +463,7 @@ impl Miner<'_> {
                 .to_str()
                 .ok_or(Error("unsafe_path"))?
         );
-        let journal = json!({"version":1,"deployment":deployment,"bindingRetired":binding_retired,
+        let journal = json!({"version":1,"deployment":deployment,"bindingRetired":binding_retired,"archiveDeployment":preparation || detached || missing_recorded_vm,
             "before":{"config":config,"credentials":before_credentials,"registration":registration},
             "after":{"config":next_config,"credentials":credentials,"registration":next_registration}});
         // Durable intent before any profile replacement; secrets remain owner-only.
@@ -395,8 +490,22 @@ impl Miner<'_> {
             "reconnect_target_mismatch",
         )?;
         Self::token(&journal["after"]["credentials"], &inv)?;
+        let current = self.state.read("deployment", true)?;
+        let archive = journal["archiveDeployment"] == true;
+        let already_archived = archive
+            && current == json!({})
+            && self
+                .state
+                .read("deployment-recovery", true)?
+                .as_array()
+                .is_some_and(|history| {
+                    history.iter().any(|entry| {
+                        entry["deployment"] == journal["deployment"]
+                            && entry["minerId"] == inv["minerId"]
+                    })
+                });
         need(
-            self.state.read("deployment", true)? == journal["deployment"],
+            current == journal["deployment"] || already_archived,
             "reconnect_state_changed",
         )?;
         for name in ["config", "credentials", "registration"] {
@@ -409,10 +518,13 @@ impl Miner<'_> {
         for name in ["credentials", "config", "registration"] {
             self.state.write(name, &journal["after"][name])?;
         }
+        if archive && !already_archived {
+            self.archive_deployment(&journal["deployment"], &inv["minerId"])?;
+        }
         self.state.write("profile-recovery", &Value::Null)?;
         Ok(
             json!({"state":"reconnected","minerId":inv["minerId"],"hotkey":inv["hotkey"],"uid":journal["after"]["registration"]["uid"],"workerChanged":false,"bindingRetired":journal["bindingRetired"]==true,"generationSubmitted":false,
-            "next":if journal["deployment"]["phase"] == "deleted" || journal["bindingRetired"]==true {"Profile reconnected. Run everycli doctor, then review a new deployment with everycli deploy --max-hourly-usd <limit>. Nothing was deployed automatically."} else {"Profile reconnected. Run everycli doctor. A running worker was not changed; review everycli apply-api-keys separately if its authorization also needs refreshing."}}),
+            "next":if archive || journal["deployment"]["phase"] == "deleted" || journal["bindingRetired"]==true {"Profile reconnected. Run everycli doctor, then review a new deployment with everycli deploy --max-hourly-usd <limit>. Nothing was deployed automatically."} else {"Profile reconnected. Run everycli doctor. A running worker was not changed; review everycli apply-api-keys separately if its authorization also needs refreshing."}}),
         )
     }
 }
