@@ -149,6 +149,12 @@ pub(crate) fn balance_request(provider: &str, key: &str) -> Result<Request> {
             "Authorization",
             format!("Bearer {key}"),
         ),
+        "aigateway" => (
+            "https://api.aigateway.sh/v1/balance",
+            "api.aigateway.sh",
+            "Authorization",
+            format!("Bearer {key}"),
+        ),
         "revana" => (
             "https://api.revana.si/v1/balance",
             "api.revana.si",
@@ -253,6 +259,7 @@ pub(crate) fn balance_request(provider: &str, key: &str) -> Result<Request> {
 pub(crate) fn parse_usd_balance(provider: &str, v: &Value) -> Result<f64> {
     let n = match provider {
         "vidlab" => number(&v["data"]["available_usd"])?,
+        "aigateway" => number(&v["usd"])?,
         "revana" => number(&v["available_usd"])?,
         "nanoapi" => {
             crate::need(

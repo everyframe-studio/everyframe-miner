@@ -125,6 +125,7 @@ pub fn pika_http_error(status: u16, bytes: &[u8]) -> crate::Error {
 pub const PROVIDER_ERROR_HOSTS: &[&str] = &[
     "api.vidu.com",
     "vidlab.ai",
+    "api.aigateway.sh",
     "api.revana.si",
     "api.higgsfield.ai",
     "api.kie.ai",

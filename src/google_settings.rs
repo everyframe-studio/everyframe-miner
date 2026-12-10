@@ -722,7 +722,36 @@ pub fn spec(v: &Value, m: &Value) -> Result<Value> {
             });
         }
     }
-    let result = json!({"model":v["model"],"input":x});
+    let mut result = json!({"model":v["model"],"input":x});
     check(&result)?;
+    let input = &mut result["input"];
+    let config = &input["generation_config"];
+    if m["apiModel"] == "gemini-omni-1.2-flash"
+        && input["response_format"].is_object()
+        && config["max_output_tokens"].is_null()
+        && !matches!(
+            config["video_config"]["task"].as_str(),
+            Some("edit" | "extend")
+        )
+        && input["previous_interaction_id"].is_null()
+        && !input["references"]
+            .as_array()
+            .is_some_and(|refs| refs.iter().any(|r| r["role"] == "video"))
+        && let Some(seconds) = input["response_format"]["duration"]
+            .as_str()
+            .and_then(|d| d.strip_suffix('s'))
+            .and_then(|s| s.parse::<f64>().ok())
+        && let Some(tier) = input["response_format"]["resolution"].as_str()
+    {
+        let tokens = match tier {
+            "360p" => 1931,
+            "720p" => 5792,
+            "1080p" => 8688,
+            "4k" => 17376,
+            _ => return Err(Error("invalid_google_format")),
+        };
+        input["generation_config"]["max_output_tokens"] =
+            json!((seconds as u64 * tokens + 1024).min(260640));
+    }
     Ok(result)
 }

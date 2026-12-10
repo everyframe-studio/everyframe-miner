@@ -334,11 +334,12 @@ fn google_native_formats_and_provider_limits_are_not_preset_limits() {
             }
         }
         let spec = models::spec(&json!({"model":id,"prompt":"scene"})).unwrap();
-        assert!(
-            spec["input"]["generation_config"]
-                .get("max_output_tokens")
-                .is_none()
-        );
+        let budget = spec["input"]["generation_config"].get("max_output_tokens");
+        if id == "direct/google/gemini-omni-1.2-flash" {
+            assert_eq!(budget, Some(&json!(5 * 5792 + 1024)));
+        } else {
+            assert!(budget.is_none(), "{id}");
+        }
         let mut invalid = spec;
         invalid["input"]["response_format"]["delivery"] = json!("external");
         assert!(models::check(&invalid).is_err());

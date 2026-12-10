@@ -1308,6 +1308,27 @@
           "when": "Update the deployed worker to serve the new Google image contract."
         }
       ]
+    },
+    {
+      "version": "v1.4.1",
+      "title": "AIgateway.sh Seedance and resolution-based Google video pricing",
+      "changes": [
+        "Offer Seedance 2.5 through AIgateway.sh at 480p and 720p for five-second landscape clips.",
+        "Google-direct Gemini Omni 1.2 Flash quotes use the requested video size and duration. The Models dashboard shows output rates by resolution."
+      ],
+      "workerUpdate": "required",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "required",
+          "when": "Update the worker to add AIgateway.sh to its supported providers."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Reopen a running everycli ui to load the provider settings and resolution rates."
+        }
+      ]
     }
   ]
 }

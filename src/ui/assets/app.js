@@ -492,6 +492,7 @@ const PROVIDERS = {
   higgsfield: ["Higgsfield", "Seedance 2.5 text-to-video. Enter the complete key ID and secret joined by a colon."],
   kie: ["Kie.ai", "Seedance 2.5 text-to-video."],
   piapi: ["PiAPI", "Seedance 2.5 text-to-video."],
+  aigateway: ["AIgateway.sh", "Seedance 2.5 at 480p and 720p."],
   revana: ["Revana", "Seedance 2.5 and MAGI-2."],
   nanoapi: ["NanoAPI", "MAGI-2 text, frames, and reference video generation."],
   vidu: ["Vidu", "Direct Vidu Q3 Turbo and Q4 Preview video generation."],
@@ -1902,6 +1903,13 @@ function nativeCapabilityDetails(r) {
   if (c.mask) parts.push("Masked image edits supported");
   return h("div", { class: "small muted" }, ...parts.map(v => h("div", null, v)));
 }
+function outputRateDetails(r) {
+  const entries = Object.entries(r.contract?.outputMicrousdPerSecond || {});
+  if (!entries.length) return null;
+  return h("div", { class: "small" }, h("b", null, "Base video output per second"),
+    ...entries.map(([tier, micro]) => h("div", null, tier + " · $" + (micro / 1e6).toFixed(6))),
+    h("span", { class: "muted" }, "Job estimates also reflect duration, inputs and other billable settings."));
+}
 function googleCapabilityDetails(r) {
   const c = r.contract?.googleCapabilities;
   if (!c) return null;
@@ -1929,7 +1937,7 @@ function offerRow(r, check) {
   const apply = button(r.offered ? "Update" : "Offer", async () => { const job = await run("offer", { model: r.model, discountPct: disc.value }); if (job.state === "done") S.offerDrafts.delete(r.model); await loadOffers(); await loadHealth(); render(); }, "small primary");
   apply.disabled = !canApplyOffer(r); disc.disabled = !canApplyOffer(r);
   return h("tr", { "data-model": r.model },
-    h("td", { "data-label": "Model" }, h("label", { class: "row" }, S.overview?.initialized ? h("input", { type: "checkbox", checked: S.selectedOffers.has(r.model), disabled: S.batchBusy || !selectableOffer(r), "aria-label": "Select " + (r.name || r.model), onchange: e => { if (e.target.checked) S.selectedOffers.add(r.model); else S.selectedOffers.delete(r.model); patchModels(); } }) : null, h("b", null, r.name || r.model), notOfferedModel(r) && S.newModels.has(r.model) ? h("span", { class: "badge info", "aria-label": "Newly available model" }, "New") : null), h("details", { class: "model-details" }, h("summary", null, "Model details"), h("span", { class: "id" }, "EveryFrame contract: " + r.model), h("span", { class: "id" }, "Provider API ID: " + (r.providerApiId || "Not reported")), googleCapabilityDetails(r), nativeCapabilityDetails(r))),
+    h("td", { "data-label": "Model" }, h("label", { class: "row" }, S.overview?.initialized ? h("input", { type: "checkbox", checked: S.selectedOffers.has(r.model), disabled: S.batchBusy || !selectableOffer(r), "aria-label": "Select " + (r.name || r.model), onchange: e => { if (e.target.checked) S.selectedOffers.add(r.model); else S.selectedOffers.delete(r.model); patchModels(); } }) : null, h("b", null, r.name || r.model), notOfferedModel(r) && S.newModels.has(r.model) ? h("span", { class: "badge info", "aria-label": "Newly available model" }, "New") : null), h("details", { class: "model-details" }, h("summary", null, "Model details"), h("span", { class: "id" }, "EveryFrame contract: " + r.model), h("span", { class: "id" }, "Provider API ID: " + (r.providerApiId || "Not reported")), outputRateDetails(r), googleCapabilityDetails(r), nativeCapabilityDetails(r))),
     h("td", { "data-label": "Provider" }, providerName(r.provider || ""), r.localKeyConfigured === false ? h("div", { class: "small muted" }, "No key saved") : null),
     h("td", { "data-label": "Readiness" }, h("div", { class: "readiness-cell" },
       h("span", { class: "badge readiness-badge " + tone }, ready),

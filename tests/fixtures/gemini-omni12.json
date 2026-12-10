@@ -19,10 +19,13 @@
         },
         "store": true,
         "background": true,
-        "prompt": "A cinematic blue lake"
+        "prompt": "A cinematic blue lake",
+        "generation_config": {
+          "max_output_tokens": 53152
+        }
       }
     },
-    "hash": "9db84a897e49c249cc105aa06f5000d1f2d1def6ccf9b50383e588504d5cfb79",
+    "hash": "ed3d1ad549a8ffd618a9c9f21b98edc1c9fa73d73d26a2a02bd451a64fa61305",
     "body": {
       "response_format": {
         "type": "video",
@@ -33,6 +36,9 @@
       },
       "store": true,
       "background": true,
+      "generation_config": {
+        "max_output_tokens": 53152
+      },
       "model": "gemini-omni-1.2-flash",
       "input": [
         {
@@ -68,10 +74,13 @@
         },
         "store": true,
         "background": true,
-        "prompt": "A cinematic blue lake"
+        "prompt": "A cinematic blue lake",
+        "generation_config": {
+          "max_output_tokens": 174784
+        }
       }
     },
-    "hash": "d345275f6e1231daf458933d6c39c6468ac23e5699eb1ab854eaae19acabc313",
+    "hash": "8ae0cdd96c4f352d1df124d0ca5732d4d45bff99f35f7c312abe6cf291eb489b",
     "body": {
       "response_format": {
         "type": "video",
@@ -82,6 +91,9 @@
       },
       "store": true,
       "background": true,
+      "generation_config": {
+        "max_output_tokens": 174784
+      },
       "model": "gemini-omni-1.2-flash",
       "input": [
         {
@@ -117,10 +129,13 @@
         },
         "store": true,
         "background": true,
-        "prompt": "A cinematic blue lake"
+        "prompt": "A cinematic blue lake",
+        "generation_config": {
+          "max_output_tokens": 260640
+        }
       }
     },
-    "hash": "30e7b8e071b0e88ab5bdc77f64864da527f836405e19721c6a299a3c91650f81",
+    "hash": "77d1d930021ebe249b85145ea726c1db71cabe5348b1f073b5f58cf04ea9232e",
     "body": {
       "response_format": {
         "type": "video",
@@ -131,6 +146,9 @@
       },
       "store": true,
       "background": true,
+      "generation_config": {
+        "max_output_tokens": 260640
+      },
       "model": "gemini-omni-1.2-flash",
       "input": [
         {

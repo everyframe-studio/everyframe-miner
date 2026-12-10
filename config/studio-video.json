@@ -1547,5 +1547,31 @@
     "deadlineMs": 1800000,
     "schemaCheckedAt": "2026-11-26",
     "seed": false
+  },
+  "studio/aigateway/bytedance/seedance-2.5": {
+    "provider": "aigateway",
+    "apiModel": "bytedance/seedance-2.5",
+    "name": "Seedance 2.5 (AIgateway.sh)",
+    "aspects": [
+      "16:9"
+    ],
+    "min": 5,
+    "max": 5,
+    "resolutions": [
+      "480p",
+      "720p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 1,
+    "mixed": false,
+    "maxReferences": 1,
+    "maxPrompt": 2000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-10",
+    "seed": false
   }
 }
