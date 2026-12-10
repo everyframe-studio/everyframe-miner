@@ -1,0 +1,151 @@
+name: Promote verified v1.4.1 release artifacts
+on:
+  push:
+    branches: ['ops/promote-v141-verified']
+permissions:
+  contents: read
+concurrency:
+  group: release-refs/tags/v1.4.1
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ready: ${{ steps.upload.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: da28bc5bf490dc799c64a8724c7893af62b16001
+          persist-credentials: false
+      - id: verify
+        name: Verify candidate provenance, native versions and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag_sha=$(gh api repos/"$GITHUB_REPOSITORY"/commits/v1.4.1 --jq .sha)
+          test "$tag_sha" = "$(git rev-parse HEAD)"
+          test "$tag_sha" = "da28bc5bf490dc799c64a8724c7893af62b16001"
+          # The GitHub status=success index omits the retried release branch run.
+          # The tagged verifier separately requires completed/success on the run.
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import runpy
+          candidate = Path("scripts/release-candidate.py")
+          source = candidate.read_text()
+          assert source.count("&status=success") == 1
+          local = Path("scripts/.verified-promotion.py")
+          local.write_text(source.replace("&status=success", ""))
+          verifier = runpy.run_path(str(local))
+          run = verifier["stage"](
+              "everyframe-studio/everyframe-miner", "v1.4.1",
+              "da28bc5bf490dc799c64a8724c7893af62b16001", Path("reviewed"))
+          print(f"Verified the tagged binaries from native CI run {run}")
+          PYTHON
+          echo "found=true" >> "$GITHUB_OUTPUT"
+      - id: upload
+        if: steps.verify.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reviewed-cli
+          path: reviewed/*
+          if-no-files-found: error
+  containers:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: da28bc5bf490dc799c64a8724c7893af62b16001
+          persist-credentials: false
+      - name: Verify clean worker and supervisor builds (no publication)
+        env:
+          RUST_IMAGE: rust@sha256:7f7a53a25a0319dd8284e279d529d45759cb384d59b14cc6806132910f45522e
+          RUNTIME_IMAGE: debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+        run: |
+          set -euo pipefail
+          docker build --target updater --build-arg RUST_IMAGE="$RUST_IMAGE" --build-arg RUNTIME_IMAGE="$RUNTIME_IMAGE" -t everyframe-updater:check .
+          docker build --target worker --build-arg RUST_IMAGE="$RUST_IMAGE" --build-arg RUNTIME_IMAGE="$RUNTIME_IMAGE" -t everyframe-worker:check .
+          test "$(docker image inspect everyframe-worker:check --format '{{index .Config.Entrypoint 0}}')" = /usr/local/bin/everyframe-worker
+          test "$(docker image inspect everyframe-updater:check --format '{{index .Config.Entrypoint 0}}')" = /usr/local/bin/everyframe-updater
+          # Empty, isolated supervisor must stay idle without contacting services.
+          docker run -d --name updater-smoke --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /state:mode=0700 --tmpfs /tmp everyframe-updater:check
+          trap 'docker rm -f updater-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 10); do
+            docker logs updater-smoke 2>&1 | grep -q '"state":"not_enrolled"' && break
+            sleep 1
+          done
+          test "$(docker inspect updater-smoke --format '{{.State.Running}}')" = true
+          docker logs updater-smoke 2>&1 | grep -q '"state":"not_enrolled"'
+  publish:
+    needs: [candidate, containers]
+    if: needs.candidate.outputs.ready == 'true' && vars.EVERYCLI_CANDIDATE_MODE == 'promote'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    # Configure required reviewers on this environment for publication approval.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: da28bc5bf490dc799c64a8724c7893af62b16001
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: reviewed-cli
+          path: dist
+      - name: Prepare version-pinned installer
+        env:
+          RELEASE_TAG: v1.4.1
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          sed "s/@VERSION@/$RELEASE_TAG/g" scripts/everycli-installer.sh > dist/everycli-installer.sh
+          sh -n dist/everycli-installer.sh
+          python3 scripts/check-upgrade-notes.py "$RELEASE_TAG"
+          cp config/upgrade-notes.json dist/everycli-upgrade-notes.json
+          cp LICENSE LICENSE-NOTICE.md dist/
+          cd dist
+          sha256sum --check everycli-*.sha256
+      - name: Checksum installer
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum everycli-installer.sh > everycli-installer.sh.sha256
+          sha256sum everycli-upgrade-notes.json > everycli-upgrade-notes.json.sha256
+      - name: Create release draft, upload, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: v1.4.1
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --json isDraft --jq 'select(.isDraft == false)' | grep -q .; then
+            echo "The existing tag release is already public."
+            exit 0
+          fi
+          # Never silently overwrite an existing release or move its tag.
+          if [ -f "RELEASE-NOTES-$RELEASE_TAG.md" ]; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "everycli $RELEASE_TAG" --notes-file "RELEASE-NOTES-$RELEASE_TAG.md"
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "everycli $RELEASE_TAG" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" dist/*
+          # Only the highest published version becomes "latest" (the updater and
+          # installer URL follow it); a hotfix tag on an older line must not.
+          # A failed listing aborts here instead of defaulting to "latest".
+          tags=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')
+          highest=$(printf '%s\n' "$tags" | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | sort -V | tail -n 1 || true)
+          if [ -z "$highest" ] || [ "$(printf '%s\n%s\n' "$highest" "$RELEASE_TAG" | sort -V | tail -n 1)" = "$RELEASE_TAG" ]; then
+            latest=true
+          else
+            latest=false
+          fi
+          echo "Highest published release: ${highest:-none}; marking $RELEASE_TAG latest=$latest"
+          gh release edit "$RELEASE_TAG" --draft=false --latest="$latest"
