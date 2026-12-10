@@ -77,6 +77,7 @@ fn prefix(p: &str) -> &str {
         "kling" => "https://api-singapore.klingai.com",
         "pika" => "https://api.dev.pika.art",
         "vidlab" => "https://vidlab.ai",
+        "aigateway" => "https://api.aigateway.sh",
         "revana" => "https://api.revana.si",
         "higgsfield" => "https://api.higgsfield.ai",
         "kie" => "https://api.kie.ai",
@@ -364,7 +365,7 @@ impl<'a> Router<'a> {
         let r = match p {
             "fal" | "higgsfield" => reference(&result["request_id"])?,
             "kie" => reference(&result["taskId"])?,
-            "revana" | "nanoapi" => reference(&result["id"])?,
+            "revana" | "nanoapi" | "aigateway" => reference(&result["id"])?,
             "wavespeed" => {
                 let model = path
                     .strip_prefix("/api/v3/")
@@ -574,8 +575,9 @@ impl<'a> Router<'a> {
     fn read(&self, r: &str, spec: &Value, m: &Value, p: &str) -> Result<Value> {
         let model = m["apiModel"].as_str().unwrap_or("");
         let data = match p {
-            "vidlab" | "revana" | "higgsfield" | "kie" | "piapi" => {
+            "aigateway" | "vidlab" | "revana" | "higgsfield" | "kie" | "piapi" => {
                 let (path, id_field) = match p {
+                    "aigateway" => (format!("/v1/jobs/{r}"), "id"),
                     "vidlab" | "revana" => (format!("/v1/generations/{r}"), "id"),
                     "higgsfield" => (format!("/requests/{r}/status"), "request_id"),
                     "kie" => (format!("/api/v1/jobs/recordInfo?taskId={r}"), "taskId"),
@@ -815,6 +817,7 @@ impl<'a> Router<'a> {
                 &["FAILED", "CANCELLED"],
             ),
             "vidlab" | "revana" => (&["queued"], &["running"], &["succeeded"], &["failed"]),
+            "aigateway" => (&["queued"], &["processing"], &["completed"], &["failed"]),
             "nanoapi" => (&["queued"], &["running"], &["succeeded"], &["failed"]),
             "wavespeed" => (
                 &["created", "queued"],
@@ -1365,6 +1368,13 @@ impl Provider for Router<'_> {
         )?;
         let mut metadata = data.clone();
         let media = match p.as_str() {
+            "aigateway" => self.download(
+                &p,
+                s(&data["result"]["url"])?,
+                &["media.aigateway.sh"],
+                None,
+                &[],
+            )?,
             "vidlab" | "revana" => {
                 let host = prefix(&p).trim_start_matches("https://");
                 let delivery = if p == "vidlab" {
@@ -1584,7 +1594,7 @@ impl Provider for Router<'_> {
         };
         if matches!(
             p.as_str(),
-            "vidlab" | "revana" | "higgsfield" | "kie" | "piapi"
+            "aigateway" | "vidlab" | "revana" | "higgsfield" | "kie" | "piapi"
         ) {
             need(media.get(4..8) == Some(b"ftyp"), "invalid_provider_media")?;
         }

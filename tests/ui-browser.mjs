@@ -435,13 +435,17 @@ try {
 
   await page.evaluate(() => {
     S.offers = { offers: [
-      { model: 'fixture/a', name: 'Alpha', offered: true, offerable: true, discountBp: 0, pricingCurrent: true, baseMinerRewardMicrousd: 1000000 },
+      { model: 'fixture/a', name: 'Alpha', offered: true, offerable: true, discountBp: 0, pricingCurrent: true, baseMinerRewardMicrousd: 1000000, contract: {outputMicrousdPerSecond: {'360p':23172, '720p':69504, '1080p':104256, '4k':208512}} },
       { model: 'fixture/b', name: 'Beta', offered: false, offerable: true, localKeyConfigured: true, baseMinerRewardMicrousd: 2000000 },
       { model: 'fixture/c', name: 'Blocked', offered: false, offerable: false, blockers: ['integration_required'] },
     ] };
     S.offersError = null; S.offerFilter = 'all'; S.selectedOffers.clear(); S.batchReport = null;
     history.replaceState(null, '', '#/models'); render();
   });
+  const rateDetails = page.locator('tr[data-model="fixture/a"] details');
+  await rateDetails.locator('summary').click();
+  for (const rate of ['360p · $0.023172','720p · $0.069504','1080p · $0.104256','4k · $0.208512'])
+    assert.ok((await rateDetails.innerText()).includes(rate));
   await page.getByLabel('Select all editable models in this tab').check();
   assert.equal(await page.getByLabel('Select Alpha', { exact: true }).isChecked(), true);
   assert.equal(await page.getByLabel('Select Beta', { exact: true }).isChecked(), true);

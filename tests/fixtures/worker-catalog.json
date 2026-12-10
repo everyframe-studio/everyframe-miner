@@ -1984,6 +1984,10 @@
     {
       "model": "studio/media/openrouter/google/gemini-nano-banana-3",
       "hash": "4e19659064ae688779f74f096fdb687fc5e5eea66797c273f6dcc84084102daf"
+    },
+    {
+      "model": "studio/aigateway/bytedance/seedance-2.5",
+      "hash": "101cfc29acdb754978a286d61fabcb490a1db02b275039dfa310830b37143ced"
     }
   ],
   "numeric": {

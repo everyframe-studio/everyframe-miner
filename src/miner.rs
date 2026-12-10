@@ -406,6 +406,9 @@ impl Miner<'_> {
                     if payload["seedanceProviders"] == true {
                         query.append_pair("seedanceProviders", "1");
                     }
+                    if payload["aiGateway"] == true {
+                        query.append_pair("aiGateway", "1");
+                    }
                     if payload["magiProviders"] == true {
                         query.append_pair("magiProviders", "1");
                     }

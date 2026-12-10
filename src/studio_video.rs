@@ -344,6 +344,18 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
     let has_refs = !images.is_empty() || !videos.is_empty() || !audio.is_empty();
     let model = s(&p["apiModel"])?;
     let mut b = json!({"prompt":v["prompt"],"duration":v["duration"],"aspect_ratio":v["aspect"],"seed":v["seed"]});
+    if p["provider"] == "aigateway" {
+        need(
+            model == "bytedance/seedance-2.5",
+            "unsupported_studio_model",
+        )?;
+        let mut body = json!({"model":model, "prompt":v["prompt"], "duration":v["duration"],
+                              "aspect_ratio":v["aspect"], "resolution":v["resolution"], "audio":true});
+        if let Some(url) = first {
+            body["image_url"] = json!(url);
+        }
+        return Ok(("/v1/videos/generations".into(), body));
+    }
     if matches!(
         (s(&p["provider"])?, model),
         ("wavespeed", "sand-ai/magi-2/text-to-video")

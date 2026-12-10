@@ -18,9 +18,12 @@
         },
         "store": true,
         "background": true,
-        "prompt": "All providers: offline contract fixture."
+        "prompt": "All providers: offline contract fixture.",
+        "generation_config": {
+          "max_output_tokens": 29984
+        }
       }
     },
-    "hash": "29c64a3a38c131f4380f9ba76122fc50ad6d0882b2803608744cf4864fa2cc80"
+    "hash": "45d93dede2e92c9fd9f9d519eeef82fb2f72e0fb7af4f6f6baa85d42134c3542"
   }
 ]
