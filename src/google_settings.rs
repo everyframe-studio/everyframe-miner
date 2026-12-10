@@ -117,6 +117,7 @@ pub fn check_with(v: &Value, c: &Value) -> Result<()> {
                     "mime_type",
                     "image_size",
                     "aspect_ratio",
+                    "background",
                 ],
                 _ => &["type", "delivery", "mime_type", "sample_rate", "bit_rate"],
             },
@@ -151,8 +152,28 @@ pub fn check_with(v: &Value, c: &Value) -> Result<()> {
             if let Some(a) = f.get("aspect_ratio") {
                 need(one(a, &c["aspects"]), "invalid_google_format")?;
             }
+            // A size the provider does not make at this shape (8K at 1:8) is refused.
+            if let (Some(r), Some(a)) = (
+                f.get("image_size").and_then(Value::as_str),
+                f.get("aspect_ratio").and_then(Value::as_str),
+            ) && c["strictDimensions"] == true
+            {
+                need(c["dimensions"][a][r].is_array(), "invalid_google_format")?;
+            }
             if let Some(m) = f.get("mime_type") {
-                need(m == "image/jpeg", "invalid_google_mime")?;
+                // PNG only where the model's reviewed capabilities list it.
+                need(
+                    m == "image/jpeg" || one(m, &c["imageFormats"]),
+                    "invalid_google_mime",
+                )?;
+            }
+            if let Some(b) = f.get("background") {
+                need(one(b, &c["backgrounds"]), "invalid_google_background")?;
+                // Google refuses a transparent JPEG; the signed input must name PNG.
+                need(
+                    b != "transparent" || f["mime_type"] == "image/png",
+                    "invalid_google_background",
+                )?;
             }
         } else {
             if let Some(m) = f.get("mime_type") {
@@ -183,6 +204,7 @@ pub fn check_with(v: &Value, c: &Value) -> Result<()> {
             "thinking_summaries",
             "max_output_tokens",
             "video_config",
+            "image_config",
             "speech_config",
             "structured_speech_config",
             "tool_choice",
@@ -200,7 +222,15 @@ pub fn check_with(v: &Value, c: &Value) -> Result<()> {
             )?;
         }
     }
+    let model_id = s(&v["model"])?;
     if let Some(v) = g.get("max_output_tokens") {
+        need(
+            !matches!(
+                model_id,
+                "direct/google/nano-banana-3" | "direct/google/nano-banana-3-extended"
+            ),
+            "unsupported_google_output_token_limit",
+        )?;
         need(
             int(v, 1, n(&c["outputTokens"])?),
             "invalid_google_output_tokens",
@@ -249,6 +279,37 @@ pub fn check_with(v: &Value, c: &Value) -> Result<()> {
                     )?;
                 }
             }
+        }
+    }
+    if let Some(v) = g.get("image_config") {
+        fields(v, &["task"])?;
+        need(
+            c["kind"] == "image" && one(&v["task"], &c["imageTasks"]),
+            "invalid_google_task",
+        )?;
+        if v["task"] == "upscale" {
+            // One picture in, the same picture larger out. Google refuses a text
+            // part, an aspect ratio, tools and thinking settings on this task.
+            let image = format(x, "image")?;
+            need(
+                formats(x).len() == 1
+                    && image.get("aspect_ratio").is_none()
+                    && image.get("background").is_none()
+                    && image.get("image_size").is_some(),
+                "invalid_google_format",
+            )?;
+            need(
+                g.as_object().is_some_and(|o| o.len() == 1)
+                    && x.get("tools").is_none()
+                    && x.get("previous_interaction_id").is_none()
+                    && x.get("system_instruction").is_none()
+                    && x.get("turns").is_none(),
+                "invalid_google_task",
+            )?;
+            need(
+                x["references"].as_array().is_some_and(|a| a.len() == 1),
+                "google_task_input_mismatch",
+            )?;
         }
     }
     if let Some(v) = g.get("video_config") {

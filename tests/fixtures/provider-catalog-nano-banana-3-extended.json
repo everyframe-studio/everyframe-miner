@@ -1,0 +1,26 @@
+[
+  {
+    "model": "direct/google/nano-banana-3-extended",
+    "provider": "google",
+    "request": {
+      "model": "direct/google/nano-banana-3-extended",
+      "prompt": "A glass bottle on a white table"
+    },
+    "spec": {
+      "model": "direct/google/nano-banana-3-extended",
+      "input": {
+        "response_format": {
+          "type": "image",
+          "image_size": "1K",
+          "aspect_ratio": "1:1",
+          "mime_type": "image/jpeg",
+          "delivery": "inline"
+        },
+        "store": true,
+        "background": true,
+        "prompt": "A glass bottle on a white table"
+      }
+    },
+    "hash": "f8d27fe53aa88c377de4adc476a8d9cd419e2292223c52cf48c8b355966c7061"
+  }
+]

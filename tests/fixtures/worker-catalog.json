@@ -1978,6 +1978,10 @@
       "hash": "84bb2f69888bc88ee9f8028ae1c3640055d3887835558dfa1a4c9e26c80904e2"
     },
     {
+      "model": "direct/google/nano-banana-3-extended",
+      "hash": "dd259b616658fd53e3fdf6ccdb9971dfdbe6caea18be8f97658f3a624deaff1c"
+    },
+    {
       "model": "studio/media/openrouter/google/gemini-nano-banana-3",
       "hash": "4e19659064ae688779f74f096fdb687fc5e5eea66797c273f6dcc84084102daf"
     }

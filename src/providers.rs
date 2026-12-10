@@ -1254,6 +1254,14 @@ impl Provider for Router<'_> {
             let data = self.google_read(r, spec, m)?;
             let expected = crate::google::output_model(spec, m)?;
             let blocks = crate::google::media_blocks(&data, &expected)?;
+            // A model that may return several pictures (layers) states how many.
+            let limit =
+                crate::google_settings::capabilities(s(&spec["model"])?)?["maxOutputImages"]
+                    .as_u64();
+            if let Some(limit) = limit {
+                let expected = crate::google::expected_image_count(&spec["input"], limit)?;
+                need(blocks.len() as u64 == expected, "provider_media_count")?;
+            }
             let bundled = blocks.len() > 1 || spec["input"]["response_format"].is_array();
             let mut parts = vec![];
             let mut media = vec![];

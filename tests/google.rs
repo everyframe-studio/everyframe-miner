@@ -313,6 +313,14 @@ fn google_native_formats_and_provider_limits_are_not_preset_limits() {
         if let Some(sizes) = caps["resolutions"].as_array() {
             for size in sizes {
                 for aspect in caps["aspects"].as_array().unwrap() {
+                    // 8K exists only where Google's 16,384 px side limit allows it.
+                    if caps["strictDimensions"] == true
+                        && !caps["dimensions"][aspect.as_str().unwrap()][size.as_str().unwrap()]
+                            .is_array()
+                    {
+                        assert!(models::spec(&json!({"model":id,"prompt":"scene","resolution":size,"aspect":aspect})).is_err());
+                        continue;
+                    }
                     models::spec(
                         &json!({"model":id,"prompt":"scene","resolution":size,"aspect":aspect}),
                     )
@@ -460,4 +468,194 @@ fn google_reference_uploads_verify_bytes_before_generation() {
             assert!(result.unwrap().starts_with("google_ix_"));
         }
     }
+}
+
+const EXTENDED: &str = "direct/google/nano-banana-3-extended";
+fn picture() -> Value {
+    json!({"url":"https://app.everyframe.studio/api/v1/attachment/att_abc?t=aaaaaaaaaaaaaaaaaaaaaaaa","sha256":"a".repeat(64),
+        "bytes":1000,"mime":"image/png","role":"image","width":1024,"height":1024,"durationMs":0,"frameCount":0})
+}
+
+#[test]
+fn nano_banana_3_extended_takes_png_transparency_and_8k_and_the_plain_contract_does_not() {
+    let png = json!({"response_format":{"mime_type":"image/png","background":"transparent"}});
+    let spec = models::spec(&json!({"model":EXTENDED,"prompt":"a glass bottle","resolution":"2K","aspect":"1:1","options":png})).unwrap();
+    assert_eq!(
+        spec["input"]["response_format"],
+        json!({"type":"image","image_size":"2K","aspect_ratio":"1:1","mime_type":"image/png","delivery":"inline","background":"transparent"})
+    );
+    let model = models::info(EXTENDED).unwrap();
+    let body = google::body(&spec, model).unwrap();
+    assert_eq!(body["model"], "gemini-nano-banana-3");
+    assert_eq!(body["response_format"]["background"], "transparent");
+    assert_eq!(body["response_format"]["mime_type"], "image/png");
+    assert!(body["response_format"].get("delivery").is_none());
+    // The output is checked against the format the job asked for.
+    assert_eq!(
+        google::output_model(&spec, model).unwrap()["mime"],
+        "image/png"
+    );
+    let plain = models::spec(&json!({"model":EXTENDED,"prompt":"a glass bottle"})).unwrap();
+    assert_eq!(
+        google::output_model(&plain, model).unwrap()["mime"],
+        "image/jpeg"
+    );
+    models::spec(&json!({"model":EXTENDED,"prompt":"a harbour","resolution":"8K","aspect":"16:9"}))
+        .unwrap();
+    // Google refuses a transparent JPEG, so the worker never sends one.
+    for options in [
+        json!({"response_format":{"background":"transparent"}}),
+        json!({"response_format":{"background":"transparent","mime_type":"image/jpeg"}}),
+        json!({"response_format":{"background":"checkerboard","mime_type":"image/png"}}),
+        json!({"response_format":{"mime_type":"image/webp"}}),
+        json!({"generation_config":{"image_config":{"task":"svg_layering"}}}),
+        json!({"generation_config":{"image_config":{"task":"upscale","scale":2}}}),
+    ] {
+        assert!(
+            models::spec(&json!({"model":EXTENDED,"prompt":"a glass bottle","options":options}))
+                .is_err(),
+            "{options}"
+        );
+    }
+    // The contract already in service keeps its exact limits.
+    for request in [
+        json!({"model":"direct/google/nano-banana-3","prompt":"x","options":png}),
+        json!({"model":"direct/google/nano-banana-3","prompt":"x","options":{"response_format":{"mime_type":"image/png"}}}),
+        json!({"model":"direct/google/nano-banana-3","prompt":"x","resolution":"8K"}),
+        json!({"model":"direct/google/nano-banana-3","prompt":"x","references":[picture()],"options":{"generation_config":{"image_config":{"task":"upscale"}}}}),
+    ] {
+        assert!(models::spec(&request).is_err(), "{request}");
+    }
+}
+
+#[test]
+fn nano_banana_3_upscale_sends_the_picture_alone() {
+    let request = |options: Value, references: Value| json!({"model":EXTENDED,"prompt":"Upscale.","aspect":"auto","resolution":"8K","references":references,"options":options});
+    let task = json!({"generation_config":{"image_config":{"task":"upscale"}},"response_format":{"mime_type":"image/png"}});
+    let spec = models::spec(&request(task.clone(), json!([picture()]))).unwrap();
+    assert_eq!(
+        spec["input"]["response_format"],
+        json!({"type":"image","image_size":"8K","mime_type":"image/png","delivery":"inline"})
+    );
+    let uploaded = json!({"type":"image","mime_type":"image/png","data":"AAAA"});
+    let body = google::body_with_references(
+        &spec,
+        models::info(EXTENDED).unwrap(),
+        std::slice::from_ref(&uploaded),
+    )
+    .unwrap();
+    assert_eq!(
+        body["input"],
+        json!([{"type":"user_input","content":[uploaded]}]),
+        "no text part"
+    );
+    assert_eq!(
+        body["generation_config"],
+        json!({"image_config":{"task":"upscale"}})
+    );
+    assert!(body["response_format"].get("aspect_ratio").is_none());
+    // One picture, no aspect ratio, no other settings.
+    assert!(models::spec(&request(task.clone(), json!([]))).is_err());
+    assert!(models::spec(&request(task.clone(), json!([picture(), picture()]))).is_err());
+    let mut fixed = request(task.clone(), json!([picture()]));
+    fixed["aspect"] = json!("16:9");
+    assert!(models::spec(&fixed).is_err());
+    for extra in [
+        json!({"generation_config":{"image_config":{"task":"upscale"},"thinking_level":"high"}}),
+        json!({"generation_config":{"image_config":{"task":"upscale"}},"tools":[{"type":"google_search"}]}),
+        json!({"generation_config":{"image_config":{"task":"upscale"}},"response_format":{"background":"opaque"}}),
+    ] {
+        assert!(
+            models::spec(&request(extra.clone(), json!([picture()]))).is_err(),
+            "{extra}"
+        );
+    }
+}
+
+#[test]
+fn nano_banana_3_layers_come_back_as_one_bundle_of_pngs() {
+    let options = json!({"response_format":{"mime_type":"image/png"},"generation_config":{"thinking_level":"high"}});
+    let spec = models::spec(&json!({"model":EXTENDED,"prompt":"Decompose this image into 3 separate full-canvas registered layers.","resolution":"2K","aspect":"1:1","references":[picture()],"options":options})).unwrap();
+    let model = google::output_model(&spec, models::info(EXTENDED).unwrap()).unwrap();
+    let layer = |data: &str| json!({"type":"image","mime_type":"image/png","data":data});
+    let done = |content: Vec<Value>| {
+        json!({"id":"v1_abc","model":"gemini-nano-banana-3","status":"completed","steps":[
+        {"type":"thought","summary":[]},{"type":"model_output","content":content}]})
+    };
+    let three = done(vec![
+        layer("AAAA"),
+        json!({"type":"text","text":"Three layers."}),
+        layer("BBBB"),
+        layer("CCCC"),
+    ]);
+    let blocks = google::media_blocks(&three, &model).unwrap();
+    assert_eq!(
+        blocks
+            .iter()
+            .map(|b| b["data"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["AAAA", "BBBB", "CCCC"],
+        "z-order kept"
+    );
+    // A JPEG where PNG was asked for is not accepted as a layer.
+    let mixed = done(vec![
+        layer("AAAA"),
+        json!({"type":"image","mime_type":"image/jpeg","data":"BBBB"}),
+    ]);
+    assert!(google::media_blocks(&mixed, &model).is_err());
+}
+
+#[test]
+fn nano_banana_3_extended_specs_and_bodies_match_the_coordinator() {
+    let rows: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/google-nano-banana-3-extended.json")).unwrap();
+    assert_eq!(rows.len(), 4);
+    for row in rows {
+        let spec = models::spec(&row["request"]).unwrap();
+        assert_eq!(spec, row["spec"]);
+        assert_eq!(protocol::digest(&spec).unwrap(), row["hash"]);
+        let model = models::info(EXTENDED).unwrap();
+        // The coordinator's vector has no uploaded pictures; the worker adds them first.
+        let uploaded: Vec<Value> = spec["input"]["references"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|_| json!({"type":"image","mime_type":"image/png","data":"AAAA"}))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut expected = row["body"].clone();
+        let content = expected["input"][0]["content"].as_array_mut().unwrap();
+        for (i, part) in uploaded.iter().enumerate() {
+            content.insert(i, part.clone());
+        }
+        assert_eq!(
+            google::body_with_references(&spec, model, &uploaded).unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn layer_count_matches_the_signed_request() {
+    let rows: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/google-nano-banana-3-extended.json")).unwrap();
+    let mut input = rows
+        .iter()
+        .find(|row| {
+            row["request"]["prompt"]
+                .as_str()
+                .unwrap()
+                .starts_with("Decompose")
+        })
+        .unwrap()["spec"]["input"]
+        .clone();
+    for count in 2..=6 {
+        input["prompt"] = json!(format!(
+            "Decompose this image into {count} separate full-canvas registered layers."
+        ));
+        assert_eq!(google::expected_image_count(&input, 6).unwrap(), count);
+    }
+    input["response_format"]["mime_type"] = json!("image/jpeg");
+    assert_eq!(google::expected_image_count(&input, 6).unwrap(), 1);
 }

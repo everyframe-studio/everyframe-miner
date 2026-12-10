@@ -91,7 +91,9 @@ pub fn body_with_references(spec: &Value, model: &Value, refs: &[Value]) -> Resu
             }
             content.push(part);
         }
-    } else {
+    } else if body["generation_config"]["image_config"]["task"] != "upscale" {
+        // Upscaling takes the picture alone: Google refuses a text part there.
+        // The signed prompt stays in the job input and is simply not sent.
         content.push(json!({"type":"text","text":prompt}));
     }
     for key in ["temperature", "top_p"] {
@@ -123,6 +125,13 @@ pub fn output_model(spec: &Value, model: &Value) -> Result<Value> {
             m["sampleRate"] = rate.clone();
         }
     }
+    // A picture is checked against the format the job asked for: PNG when the
+    // input names it (transparency, layers, lossless upscales), else the model's.
+    if m["kind"] == "image"
+        && let Some(mime) = f.get("mime_type")
+    {
+        m["mime"] = mime.clone();
+    }
     Ok(m)
 }
 
@@ -151,6 +160,30 @@ pub fn state(data: &Value) -> Result<&'static str> {
         ) => Ok("FAILED"),
         _ => Err(Error("invalid_provider_status")),
     }
+}
+
+/// Number of image outputs priced by the coordinator for the extended contract.
+pub fn expected_image_count(input: &Value, limit: u64) -> Result<u64> {
+    if input["generation_config"].get("image_config").is_some()
+        || input["references"]
+            .as_array()
+            .is_none_or(|refs| refs.len() != 1)
+        || crate::google_settings::format(input, "image")?["mime_type"] != "image/png"
+    {
+        return Ok(1);
+    }
+    static LAYERS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r"^Decompose this image into ([2-9]) separate full-canvas registered layers(?-u:\b)",
+        )
+        .unwrap()
+    });
+    let count = LAYERS
+        .captures(s(&input["prompt"])?)
+        .and_then(|c| c[1].parse::<u64>().ok())
+        .filter(|n| *n <= limit)
+        .unwrap_or(1);
+    Ok(count)
 }
 
 /// Only accept one final media block, never thought/user-input media.
