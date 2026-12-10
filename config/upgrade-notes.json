@@ -1293,6 +1293,21 @@
           "when": "Reopen a running everycli ui to see the new provider settings."
         }
       ]
+    },
+    {
+      "version": "v1.4.0",
+      "title": "Nano Banana 3 extended image support",
+      "changes": [
+        "Google miners can offer Nano Banana 3 Extended for PNG images, transparent backgrounds, 8K output, image upscaling and layer decomposition."
+      ],
+      "workerUpdate": "required",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "required",
+          "when": "Update the deployed worker to serve the new Google image contract."
+        }
+      ]
     }
   ]
 }

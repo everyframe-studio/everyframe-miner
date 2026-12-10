@@ -1,0 +1,281 @@
+[
+  {
+    "model": "direct/google/nano-banana-3-extended",
+    "provider": "google",
+    "request": {
+      "model": "direct/google/nano-banana-3-extended",
+      "prompt": "A glass bottle",
+      "resolution": "2K",
+      "aspect": "1:1",
+      "options": {
+        "response_format": {
+          "mime_type": "image/png",
+          "background": "transparent"
+        }
+      }
+    },
+    "spec": {
+      "model": "direct/google/nano-banana-3-extended",
+      "input": {
+        "response_format": {
+          "type": "image",
+          "image_size": "2K",
+          "aspect_ratio": "1:1",
+          "mime_type": "image/png",
+          "delivery": "inline",
+          "background": "transparent"
+        },
+        "store": true,
+        "background": true,
+        "prompt": "A glass bottle"
+      }
+    },
+    "hash": "3863c46e9d7f80b4c4df6ac84ce8a7785e336320bff26ba77c92c95f63f6ff19",
+    "body": {
+      "response_format": {
+        "type": "image",
+        "image_size": "2K",
+        "aspect_ratio": "1:1",
+        "mime_type": "image/png",
+        "background": "transparent"
+      },
+      "store": true,
+      "background": true,
+      "model": "gemini-nano-banana-3",
+      "input": [
+        {
+          "type": "user_input",
+          "content": [
+            {
+              "type": "text",
+              "text": "A glass bottle"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "direct/google/nano-banana-3-extended",
+    "provider": "google",
+    "request": {
+      "model": "direct/google/nano-banana-3-extended",
+      "prompt": "A harbour at dawn",
+      "resolution": "8K",
+      "aspect": "16:9"
+    },
+    "spec": {
+      "model": "direct/google/nano-banana-3-extended",
+      "input": {
+        "response_format": {
+          "type": "image",
+          "image_size": "8K",
+          "aspect_ratio": "16:9",
+          "mime_type": "image/jpeg",
+          "delivery": "inline"
+        },
+        "store": true,
+        "background": true,
+        "prompt": "A harbour at dawn"
+      }
+    },
+    "hash": "887a78e72408771c964153909197eeecaa8e678d0a9b6c03582bcaf83cc429d5",
+    "body": {
+      "response_format": {
+        "type": "image",
+        "image_size": "8K",
+        "aspect_ratio": "16:9",
+        "mime_type": "image/jpeg"
+      },
+      "store": true,
+      "background": true,
+      "model": "gemini-nano-banana-3",
+      "input": [
+        {
+          "type": "user_input",
+          "content": [
+            {
+              "type": "text",
+              "text": "A harbour at dawn"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "model": "direct/google/nano-banana-3-extended",
+    "provider": "google",
+    "request": {
+      "model": "direct/google/nano-banana-3-extended",
+      "prompt": "Upscale.",
+      "aspect": "auto",
+      "resolution": "8K",
+      "references": [
+        {
+          "url": "https://app.everyframe.studio/api/v1/attachment/att_abc?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1000,
+          "mime": "image/png",
+          "role": "image",
+          "width": 1024,
+          "height": 1024,
+          "durationMs": 0,
+          "frameCount": 0
+        }
+      ],
+      "options": {
+        "generation_config": {
+          "image_config": {
+            "task": "upscale"
+          }
+        },
+        "response_format": {
+          "mime_type": "image/png"
+        }
+      }
+    },
+    "spec": {
+      "model": "direct/google/nano-banana-3-extended",
+      "input": {
+        "response_format": {
+          "type": "image",
+          "image_size": "8K",
+          "mime_type": "image/png",
+          "delivery": "inline"
+        },
+        "store": true,
+        "background": true,
+        "prompt": "Upscale.",
+        "generation_config": {
+          "image_config": {
+            "task": "upscale"
+          }
+        },
+        "references": [
+          {
+            "url": "https://app.everyframe.studio/api/v1/attachment/att_abc?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1000,
+            "mime": "image/png",
+            "role": "image",
+            "width": 1024,
+            "height": 1024,
+            "durationMs": 0,
+            "frameCount": 0
+          }
+        ]
+      }
+    },
+    "hash": "7e4a24725929b47256d4a48cdd917e50f3d4d14cf6a35f6d139804f3f77dfeb4",
+    "body": {
+      "response_format": {
+        "type": "image",
+        "image_size": "8K",
+        "mime_type": "image/png"
+      },
+      "store": true,
+      "background": true,
+      "generation_config": {
+        "image_config": {
+          "task": "upscale"
+        }
+      },
+      "model": "gemini-nano-banana-3",
+      "input": [
+        {
+          "type": "user_input",
+          "content": []
+        }
+      ]
+    }
+  },
+  {
+    "model": "direct/google/nano-banana-3-extended",
+    "provider": "google",
+    "request": {
+      "model": "direct/google/nano-banana-3-extended",
+      "prompt": "Decompose this image into 4 separate full-canvas registered layers, keeping every element at its exact original pixel coordinates and scale.",
+      "resolution": "2K",
+      "aspect": "1:1",
+      "references": [
+        {
+          "url": "https://app.everyframe.studio/api/v1/attachment/att_abc?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 1000,
+          "mime": "image/png",
+          "role": "image",
+          "width": 1024,
+          "height": 1024,
+          "durationMs": 0,
+          "frameCount": 0
+        }
+      ],
+      "options": {
+        "response_format": {
+          "mime_type": "image/png"
+        },
+        "generation_config": {
+          "thinking_level": "high"
+        }
+      }
+    },
+    "spec": {
+      "model": "direct/google/nano-banana-3-extended",
+      "input": {
+        "response_format": {
+          "type": "image",
+          "image_size": "2K",
+          "aspect_ratio": "1:1",
+          "mime_type": "image/png",
+          "delivery": "inline"
+        },
+        "store": true,
+        "background": true,
+        "prompt": "Decompose this image into 4 separate full-canvas registered layers, keeping every element at its exact original pixel coordinates and scale.",
+        "generation_config": {
+          "thinking_level": "high"
+        },
+        "references": [
+          {
+            "url": "https://app.everyframe.studio/api/v1/attachment/att_abc?t=aaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 1000,
+            "mime": "image/png",
+            "role": "image",
+            "width": 1024,
+            "height": 1024,
+            "durationMs": 0,
+            "frameCount": 0
+          }
+        ]
+      }
+    },
+    "hash": "0ad3447e84160215fb49643a4a2237e663c2f8868ec07fde65f2b51c1f75d4e8",
+    "body": {
+      "response_format": {
+        "type": "image",
+        "image_size": "2K",
+        "aspect_ratio": "1:1",
+        "mime_type": "image/png"
+      },
+      "store": true,
+      "background": true,
+      "generation_config": {
+        "thinking_level": "high"
+      },
+      "model": "gemini-nano-banana-3",
+      "input": [
+        {
+          "type": "user_input",
+          "content": [
+            {
+              "type": "text",
+              "text": "Decompose this image into 4 separate full-canvas registered layers, keeping every element at its exact original pixel coordinates and scale."
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
