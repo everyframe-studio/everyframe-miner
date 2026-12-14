@@ -1329,6 +1329,27 @@
           "when": "Reopen a running everycli ui to load the provider settings and resolution rates."
         }
       ]
+    },
+    {
+      "version": "v1.4.2",
+      "title": "Kling 4.5 Preview through Fal",
+      "changes": [
+        "Offer 3 to 45 seconds of Kling 4.5 Preview video at 480p Draft or 1080p. Guide a shot with a prompt, an opening frame, a closing frame or both.",
+        "Kling 4.5 has a separate offer. Existing Kling 4.0 offers and discounts stay unchanged."
+      ],
+      "workerUpdate": "required",
+      "actions": [
+        {
+          "kind": "worker-update",
+          "requirement": "required",
+          "when": "To serve Kling 4.5 Preview, update your worker to load its new Fal adapter."
+        },
+        {
+          "kind": "restart-ui",
+          "requirement": "conditional",
+          "when": "Reopen a running everycli ui. With your Fal key enabled, choose Models, then Not offered to set a Kling 4.5 Preview offer."
+        }
+      ]
     }
   ]
 }
