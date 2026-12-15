@@ -903,7 +903,7 @@ fn kling_preview_provider_payloads_preserve_duration_resolution_and_frame_order(
                     "higgsfield" => expected["draft"] = json!(res == "480p"),
                     "revana" => {
                         expected["audio"] = json!(true);
-                        expected = json!({"input":expected,"model":model,"max_cost_usd":if res=="480p"{2.205}else{8.865}});
+                        expected = json!({"input":expected,"model":model,"max_cost_usd":if res=="480p"{2.21}else{8.87}});
                     }
                     _ => {}
                 }
@@ -918,5 +918,23 @@ fn kling_preview_provider_payloads_preserve_duration_resolution_and_frame_order(
         s["input"]["references"] = json!([]);
         s["input"]["resolution"] = json!("720p");
         assert!(studio_video::check(&s).is_err());
+    }
+}
+
+#[test]
+fn revana_kling_cap_covers_whole_credits_for_the_clip() {
+    let mut request = spec("revana", "kling-4.5-preview");
+    request["input"]["references"] = json!([]);
+    for (res, seconds, cap) in [
+        ("480p", 5, 0.25),
+        ("1080p", 8, 1.58),
+        ("1080p", 5, 0.99),
+        ("480p", 9, 0.45),
+        ("1080p", 10, 1.97),
+    ] {
+        request["input"]["resolution"] = json!(res);
+        request["input"]["duration"] = json!(seconds);
+        let (_, payload) = studio_video::body(&request, &[]).unwrap();
+        assert_eq!(payload["max_cost_usd"], cap);
     }
 }

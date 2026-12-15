@@ -400,10 +400,11 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
         }
         if p["provider"] == "revana" {
             input["audio"] = json!(true);
+            // Revana reserves whole credits, rounding the clip total up once.
             let millis = n(&v["duration"])? * if v["resolution"] == "480p" { 49 } else { 197 };
             return Ok((
                 "/v1/generations".into(),
-                json!({"model":model,"input":input,"max_cost_usd":millis as f64/1000.0}),
+                json!({"model":model,"input":input,"max_cost_usd":((millis + 9) / 10) as f64 / 100.0}),
             ));
         }
         if p["provider"] == "pika" {
