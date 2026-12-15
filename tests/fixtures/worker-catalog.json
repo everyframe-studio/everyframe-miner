@@ -1992,6 +1992,22 @@
     {
       "model": "studio/aigateway/bytedance/seedance-2.5",
       "hash": "101cfc29acdb754978a286d61fabcb490a1db02b275039dfa310830b37143ced"
+    },
+    {
+      "model": "studio/higgsfield/kling-video/v4.5-preview/text-to-video",
+      "hash": "9587842e74ccf4055a8f0e74c64f05a12aa5b6feb1142323c72abff4c541c31c"
+    },
+    {
+      "model": "studio/pika/kling/kling-4.5-preview/text-to-video",
+      "hash": "b0a988612c4c299f274c1e05d0351c13390cef0d9b9a2688468c0ba4b21068f4"
+    },
+    {
+      "model": "studio/nanoapi/kling-4.5-preview",
+      "hash": "1819906a14868254022f9315cb0c2860a8e9998891bd4a4fafe616f68816284e"
+    },
+    {
+      "model": "studio/revana/kling-4.5-preview",
+      "hash": "6d6654d49578b271a8cf5f1ba429606d23bf29f418339063ea6cea630f8f2e02"
     }
   ],
   "numeric": {

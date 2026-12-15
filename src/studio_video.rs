@@ -85,7 +85,13 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
     if p["seedance20"] == true {
         crate::seedance20::references(refs, s(&p["provider"])?)?;
     }
-    let kling45 = p["apiModel"] == "kling/v4.5-preview/text-to-video";
+    let kling45 = matches!(
+        (s(&p["provider"])?, s(&p["apiModel"])?),
+        ("fal", "kling/v4.5-preview/text-to-video")
+            | ("pika", "kling/kling-4.5-preview/text-to-video")
+            | ("higgsfield", "kling-video/v4.5-preview/text-to-video")
+            | ("nanoapi" | "revana", "kling-4.5-preview")
+    );
     let kling = p["apiModel"] == "kling/v4/text-to-video" || kling45;
     if kling45 {
         // Fal's weighted text limit is ASCII/52000 + other/22000 <= 1.
@@ -178,7 +184,7 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
             )?;
         }
         let duration = n(&a["durationMs"])?;
-        if p["provider"] == "nanoapi" && role == "first" {
+        if p["provider"] == "nanoapi" && !kling45 && role == "first" {
             let (w, h) = s(&v["aspect"])?
                 .split_once(':')
                 .ok_or(Error("invalid_studio_aspect"))?;
@@ -356,6 +362,56 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
     let has_refs = !images.is_empty() || !videos.is_empty() || !audio.is_empty();
     let model = s(&p["apiModel"])?;
     let mut b = json!({"prompt":v["prompt"],"duration":v["duration"],"aspect_ratio":v["aspect"],"seed":v["seed"]});
+    if matches!(
+        (s(&p["provider"])?, model),
+        ("pika", "kling/kling-4.5-preview/text-to-video")
+            | ("higgsfield", "kling-video/v4.5-preview/text-to-video")
+            | ("nanoapi" | "revana", "kling-4.5-preview")
+    ) {
+        let guided = first.is_some() || last.is_some();
+        let mode = if guided {
+            "image-to-video"
+        } else {
+            "text-to-video"
+        };
+        let mut input =
+            json!({"prompt":v["prompt"], "duration":v["duration"], "resolution":v["resolution"]});
+        if !guided {
+            input["aspect_ratio"] = v["aspect"].clone();
+        }
+        if p["provider"] == "nanoapi" {
+            input["model"] = json!(model);
+            input["mode"] = json!(mode.replace('-', "_"));
+            if guided {
+                input["image_urls"] = json!(first.into_iter().chain(last).collect::<Vec<_>>());
+            }
+            return Ok(("/v1/tasks".into(), input));
+        }
+        if let Some(url) = first {
+            input["image_url"] = json!(url);
+        }
+        if let Some(url) = last {
+            let field = if p["provider"] == "pika" {
+                "last_frame_url"
+            } else {
+                "end_image_url"
+            };
+            input[field] = json!(url);
+        }
+        if p["provider"] == "revana" {
+            input["audio"] = json!(true);
+            let millis = n(&v["duration"])? * if v["resolution"] == "480p" { 49 } else { 197 };
+            return Ok((
+                "/v1/generations".into(),
+                json!({"model":model,"input":input,"max_cost_usd":millis as f64/1000.0}),
+            ));
+        }
+        if p["provider"] == "pika" {
+            return Ok((format!("/v1/media/kling/kling-4.5-preview/{mode}"), input));
+        }
+        input["draft"] = json!(v["resolution"] == "480p");
+        return Ok((format!("/kling-video/v4.5-preview/{mode}"), input));
+    }
     if p["provider"] == "aigateway" {
         need(
             model == "bytedance/seedance-2.5",

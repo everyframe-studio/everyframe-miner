@@ -834,3 +834,89 @@ fn kling45_draft_delivery_uses_one_submission_and_never_converts_automatically()
     assert_eq!(router.result(&id, &s).unwrap().media, b"preview-video");
     assert_eq!(http.0.borrow().len(), 5);
 }
+
+#[test]
+fn kling_preview_provider_payloads_preserve_duration_resolution_and_frame_order() {
+    for (provider, model, base) in [
+        ("nanoapi", "kling-4.5-preview", "/v1/tasks"),
+        ("revana", "kling-4.5-preview", "/v1/generations"),
+        (
+            "pika",
+            "kling/kling-4.5-preview/text-to-video",
+            "/v1/media/kling/kling-4.5-preview",
+        ),
+        (
+            "higgsfield",
+            "kling-video/v4.5-preview/text-to-video",
+            "/kling-video/v4.5-preview",
+        ),
+    ] {
+        let mut s = spec(provider, model);
+        s["input"]["duration"] = json!(3);
+        assert_eq!(studio_video::check(&s).is_err(), provider == "revana");
+        s["input"]["duration"] = json!(45);
+        for res in ["1080p", "480p"] {
+            s["input"]["resolution"] = json!(res);
+            for roles in [vec![], vec!["first"], vec!["last", "first"], vec!["last"]] {
+                s["input"]["references"] =
+                    json!(roles.iter().map(|r| asset(r)).collect::<Vec<_>>());
+                let urls: Vec<_> = roles.iter().map(|r| r.to_string()).collect();
+                let result = studio_video::body(&s, &urls);
+                if roles == ["last"] && provider != "pika" {
+                    assert!(result.is_err());
+                    continue;
+                }
+                let (endpoint, body) = result.unwrap();
+                let mode = if roles.is_empty() {
+                    "text-to-video"
+                } else {
+                    "image-to-video"
+                };
+                let mut expected =
+                    json!({"prompt":s["input"]["prompt"],"duration":45,"resolution":res});
+                if roles.is_empty() {
+                    expected["aspect_ratio"] = json!("9:16");
+                }
+                if provider == "nanoapi" {
+                    expected["model"] = json!(model);
+                    expected["mode"] = json!(mode.replace('-', "_"));
+                    if !roles.is_empty() {
+                        expected["image_urls"] = if roles.len() == 2 {
+                            json!(["first", "last"])
+                        } else {
+                            json!(["first"])
+                        };
+                    }
+                } else {
+                    if roles.contains(&"first") {
+                        expected["image_url"] = json!("first");
+                    }
+                    if roles.contains(&"last") {
+                        expected[if provider == "pika" {
+                            "last_frame_url"
+                        } else {
+                            "end_image_url"
+                        }] = json!("last");
+                    }
+                }
+                match provider {
+                    "higgsfield" => expected["draft"] = json!(res == "480p"),
+                    "revana" => {
+                        expected["audio"] = json!(true);
+                        expected = json!({"input":expected,"model":model,"max_cost_usd":if res=="480p"{2.205}else{8.865}});
+                    }
+                    _ => {}
+                }
+                if matches!(provider, "higgsfield" | "pika") {
+                    assert_eq!(endpoint, format!("{base}/{mode}"));
+                } else {
+                    assert_eq!(endpoint, base);
+                }
+                assert_eq!(body, expected);
+            }
+        }
+        s["input"]["references"] = json!([]);
+        s["input"]["resolution"] = json!("720p");
+        assert!(studio_video::check(&s).is_err());
+    }
+}

@@ -130,6 +130,131 @@
     "requiresVisual": true,
     "deadlineMs": 1200000
   },
+  "studio/higgsfield/kling-video/v4.5-preview/text-to-video": {
+    "provider": "higgsfield",
+    "apiModel": "kling-video/v4.5-preview/text-to-video",
+    "name": "Kling 4.5 Preview",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 3,
+    "max": 45,
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 2,
+    "maxPrompt": 52000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-15",
+    "seed": false
+  },
+  "studio/pika/kling/kling-4.5-preview/text-to-video": {
+    "provider": "pika",
+    "apiModel": "kling/kling-4.5-preview/text-to-video",
+    "name": "Kling 4.5 Preview",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 3,
+    "max": 45,
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 2,
+    "allowEndOnly": true,
+    "mixed": false,
+    "maxReferences": 2,
+    "maxPrompt": 52000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-15",
+    "seed": false
+  },
+  "studio/nanoapi/kling-4.5-preview": {
+    "provider": "nanoapi",
+    "apiModel": "kling-4.5-preview",
+    "name": "Kling 4.5 Preview",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 3,
+    "max": 45,
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 2,
+    "maxPrompt": 8000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-15",
+    "seed": false
+  },
+  "studio/revana/kling-4.5-preview": {
+    "provider": "revana",
+    "apiModel": "kling-4.5-preview",
+    "name": "Kling 4.5 Preview",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 4,
+    "max": 45,
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 2,
+    "maxPrompt": 30000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-15",
+    "seed": false
+  },
   "studio/fal/kling/v4.5-preview/text-to-video": {
     "provider": "fal",
     "apiModel": "kling/v4.5-preview/text-to-video",

@@ -647,3 +647,37 @@ fn higgsfield_magi_task_is_submitted_polled_and_downloaded() {
     assert_eq!(router.poll(&id, &spec).unwrap(), "COMPLETED");
     assert!(!router.result(&id, &spec).unwrap().media.is_empty());
 }
+
+#[test]
+fn kling_preview_status_binds_to_submitted_higgsfield_endpoint() {
+    struct Status(&'static str);
+    impl Http for Status {
+        fn bytes(&self, req: Request) -> Result<Vec<u8>> {
+            assert_eq!(req.url, "https://api.higgsfield.ai/requests/job123/status");
+            assert_eq!(req.method, "GET");
+            Ok(
+                json!({"request_id":"job123","status":"completed","model":self.0})
+                    .to_string()
+                    .into_bytes(),
+            )
+        }
+    }
+    let s = json!({"model":"studio/higgsfield/kling-video/v4.5-preview/text-to-video",
+        "input":{"prompt":"An arctic landscape","seed":0,"aspect":"16:9","resolution":"1080p","duration":5,
+        "promptExpansion":"disabled","references":[{"role":"first","width":720,"height":1280,"mime":"image/jpeg","durationMs":0,
+            "url":format!("https://api.everyframe.studio/v1/attachment/att_first?t={}","a".repeat(32)),
+            "bytes":19,"sha256":protocol::sha(b"fixture image bytes")}]}});
+    let image = Status("kling-video/v4.5-preview/image-to-video");
+    let text = Status("kling-video/v4.5-preview/text-to-video");
+    assert_eq!(
+        Router::new(&image, credentials())
+            .poll("higgsfield_job123", &s)
+            .unwrap(),
+        "COMPLETED"
+    );
+    assert!(
+        Router::new(&text, credentials())
+            .poll("higgsfield_job123", &s)
+            .is_err()
+    );
+}

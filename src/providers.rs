@@ -590,20 +590,30 @@ impl<'a> Router<'a> {
                 } else {
                     &job["model"]
                 };
-                let expected_model =
-                    if matches!(model, "sand/magi-2/text-to-video" | "magi-2/text-to-video") {
-                        let refs = spec["input"]["references"]
-                            .as_array()
-                            .ok_or(Error("invalid_studio_references"))?;
-                        let path = crate::studio_video::magi_endpoint(refs);
-                        if p == "kie" {
-                            path.strip_prefix("sand/").unwrap()
-                        } else {
-                            path
-                        }
-                    } else {
+                let expected_model = if p == "higgsfield"
+                    && model == "kling-video/v4.5-preview/text-to-video"
+                {
+                    let refs = spec["input"]["references"]
+                        .as_array()
+                        .ok_or(Error("invalid_studio_references"))?;
+                    if refs.is_empty() {
                         model
-                    };
+                    } else {
+                        "kling-video/v4.5-preview/image-to-video"
+                    }
+                } else if matches!(model, "sand/magi-2/text-to-video" | "magi-2/text-to-video") {
+                    let refs = spec["input"]["references"]
+                        .as_array()
+                        .ok_or(Error("invalid_studio_references"))?;
+                    let path = crate::studio_video::magi_endpoint(refs);
+                    if p == "kie" {
+                        path.strip_prefix("sand/").unwrap()
+                    } else {
+                        path
+                    }
+                } else {
+                    model
+                };
                 need(
                     returned_model.is_null() || returned_model == expected_model,
                     "provider_model_mismatch",
