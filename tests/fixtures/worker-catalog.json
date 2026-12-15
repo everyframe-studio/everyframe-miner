@@ -1454,6 +1454,10 @@
       "hash": "ce0a92b00946bcea2c3ff3b3a1868bf8c7ed7a3bf1d3c8e493f6326a33d2c769"
     },
     {
+      "model": "studio/fal/kling/v4.5-preview/text-to-video",
+      "hash": "e6bc628cb49b991cb57c2fed4c197749302a31d464745a7d20fc7908343130ce"
+    },
+    {
       "model": "studio/fal/blackforestlabs/flux-3-max/text-to-video",
       "hash": "9b3b210244da132820a6b61f63e8c39ada7a77ed897c6d72e7ebb6929db92f33"
     },

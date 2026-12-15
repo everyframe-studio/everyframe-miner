@@ -697,3 +697,140 @@ fn magi2_selects_the_endpoint_from_verified_reference_roles() {
     request["input"]["references"] = json!([asset("first"), asset("image")]);
     assert!(studio_video::check(&request).is_err());
 }
+
+const KLING45: &str = "kling/v4.5-preview/text-to-video";
+
+#[test]
+fn kling45_accepts_only_documented_settings_and_frame_roles() {
+    let mut s = spec("fal", KLING45);
+    for duration in [3, 45] {
+        for tier in ["480p", "1080p"] {
+            s["input"]["duration"] = json!(duration);
+            s["input"]["resolution"] = json!(tier);
+            for aspect in ["16:9", "9:16", "21:9", "4:3", "3:4", "1:1"] {
+                s["input"]["aspect"] = json!(aspect);
+                let (endpoint, body) = studio_video::body(&s, &[]).unwrap();
+                assert_eq!(endpoint, "/kling/v4.5-preview/text-to-video");
+                assert_eq!(
+                    body,
+                    json!({"prompt":s["input"]["prompt"],"duration":duration,"resolution":tier,"aspect_ratio":aspect})
+                );
+            }
+        }
+    }
+    for roles in [vec!["first"], vec!["last"], vec!["last", "first"]] {
+        s["input"]["references"] = json!(roles.iter().map(|r| asset(r)).collect::<Vec<_>>());
+        let urls: Vec<_> = roles.iter().map(|r| r.to_string()).collect();
+        let (endpoint, body) = studio_video::body(&s, &urls).unwrap();
+        assert_eq!(endpoint, "/kling/v4.5-preview/image-to-video");
+        let mut expected =
+            json!({"prompt":s["input"]["prompt"],"duration":45,"resolution":"1080p"});
+        if roles.contains(&"first") {
+            expected["start_image_url"] = json!("first");
+        }
+        if roles.contains(&"last") {
+            expected["end_image_url"] = json!("last");
+        }
+        assert_eq!(body, expected);
+    }
+    for refs in [
+        json!([asset("image")]),
+        json!([asset("audio")]),
+        json!([asset("video")]),
+        json!([asset("first"), asset("first")]),
+        json!([asset("last"), asset("last")]),
+        json!([asset("last"), asset("first"), asset("image")]),
+    ] {
+        s["input"]["references"] = refs;
+        assert!(studio_video::check(&s).is_err());
+    }
+    s["input"]["references"] = json!([asset("last")]);
+    for (field, bad) in [
+        ("height", json!(299)),
+        ("width", json!(3201)),
+        ("bytes", json!(30 * 1024 * 1024 + 1)),
+    ] {
+        let mut bad_frame = s.clone();
+        bad_frame["input"]["references"][0][field] = bad;
+        assert!(studio_video::check(&bad_frame).is_err());
+    }
+    s["input"]["references"] = json!([]);
+    for (field, bad) in [
+        ("duration", json!(2)),
+        ("duration", json!(46)),
+        ("duration", json!(3.5)),
+        ("resolution", json!("720p")),
+        ("aspect", json!("4:5")),
+        ("draft_id", json!("not-a-conversion")),
+    ] {
+        let mut bad_spec = s.clone();
+        bad_spec["input"][field] = bad;
+        assert!(studio_video::check(&bad_spec).is_err());
+    }
+    for prompt in [
+        "a".repeat(52000),
+        "云".repeat(22000),
+        "a".repeat(26000) + &"雾".repeat(11000),
+    ] {
+        s["input"]["prompt"] = json!(prompt);
+        studio_video::check(&s).unwrap();
+        s["input"]["prompt"] = json!(prompt + "a");
+        assert_eq!(
+            studio_video::check(&s).unwrap_err().0,
+            "invalid_studio_prompt"
+        );
+    }
+}
+
+#[test]
+fn kling45_draft_delivery_uses_one_submission_and_never_converts_automatically() {
+    struct OfflineFal(RefCell<Vec<String>>);
+    impl Http for OfflineFal {
+        fn bytes(&self, r: Request) -> Result<Vec<u8>> {
+            everyframe_miner::network::safe_url(&r.url, &r.hosts)?;
+            self.0.borrow_mut().push(r.url.clone());
+            let response = match (r.method.as_str(), r.url.as_str()) {
+                ("GET", url) if url == asset("last")["url"].as_str().unwrap() => {
+                    assert!(r.headers.is_empty());
+                    return Ok(b"fixture image bytes".to_vec());
+                }
+                ("POST", "https://queue.fal.run/kling/v4.5-preview/image-to-video") => {
+                    let body: Value = serde_json::from_slice(r.body.as_ref().unwrap()).unwrap();
+                    assert_eq!(
+                        body,
+                        json!({"duration":5,"resolution":"480p","prompt":"A cinematic product shot","end_image_url":asset("last")["url"]})
+                    );
+                    json!({"request_id":"draft-fixture"})
+                }
+                (
+                    "GET",
+                    "https://queue.fal.run/kling/v4.5-preview/requests/draft-fixture/status",
+                ) => json!({"status":"COMPLETED"}),
+                ("GET", "https://queue.fal.run/kling/v4.5-preview/requests/draft-fixture") => {
+                    json!({"video":{"url":"https://v3b.fal.media/files/kling45.mp4"},"draft_id":"unused","draft_expires_at":1800000000000_i64})
+                }
+                ("GET", "https://v3b.fal.media/files/kling45.mp4") => {
+                    assert!(r.headers.is_empty());
+                    return Ok(b"preview-video".to_vec());
+                }
+                _ => panic!("Unexpected request {}", r.url),
+            };
+            assert!(
+                r.headers
+                    .iter()
+                    .any(|(k, _)| k.eq_ignore_ascii_case("authorization"))
+            );
+            Ok(serde_json::to_vec(&response).unwrap())
+        }
+    }
+    let http = OfflineFal(RefCell::new(Vec::new()));
+    let mut s = spec("fal", KLING45);
+    s["input"]["references"] = json!([asset("last")]);
+    let keys = json!({"FAL_KEY":"fixture-key"});
+    let id = Router::new(&http, keys.clone()).submit(&s).unwrap();
+    // A replacement process uses the recorded ID without buying a second video.
+    let mut router = Router::new(&http, keys);
+    assert_eq!(router.poll(&id, &s).unwrap(), "COMPLETED");
+    assert_eq!(router.result(&id, &s).unwrap().media, b"preview-video");
+    assert_eq!(http.0.borrow().len(), 5);
+}

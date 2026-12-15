@@ -36,6 +36,11 @@ every model in the registry is necessarily available for mining.
 
 ## What's new
 
+v1.4.2 adds [Kling 4.5 Preview through Fal](KLING45.md). Update your worker to
+offer 3–45 second videos in 480p Draft or 1080p. A shot can start from text,
+an opening frame, a closing frame or both frames. Set the new offer separately
+in **Models → Not offered**. Your existing Kling 4.0 offers stay unchanged.
+
 v1.3.5 checks for a changed worker configuration before a first deployment. If an earlier attempt stopped at `provision_intent`, run `everycli update` and then `everycli reconcile` in the original profile.
 
 v1.3.2 adds Seedance 2.5 text-to-video support for VidLab, Higgsfield, Kie.ai, PiAPI, and Revana AI. Run `everycli update`, then `everycli worker-update --check` to check for a compatible signed worker. [Release notes](RELEASE-NOTES-v1.3.2.md)
@@ -81,7 +86,8 @@ Updating the CLI alone never changes a running worker. Saved keys, offers and
 discounts are kept; newly added models need their own offers.
 
 Provider guides: [direct providers](DIRECT-PROVIDERS.md), [OpenRouter](OPENROUTER.md),
-[Google](GOOGLE.md), [Pika](PIKA.md), [WaveSpeedAI](WAVESPEED.md), [Kling 4.0 through Fal](KLING4.md) and
+[Google](GOOGLE.md), [Pika](PIKA.md), [WaveSpeedAI](WAVESPEED.md), [Kling 4.0 through Fal](KLING4.md),
+[Kling 4.5 Preview through Fal](KLING45.md) and
 [additional provider models](PROVIDER-EXPANSION.md).
 
 ### Model IDs

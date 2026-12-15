@@ -130,6 +130,38 @@
     "requiresVisual": true,
     "deadlineMs": 1200000
   },
+  "studio/fal/kling/v4.5-preview/text-to-video": {
+    "provider": "fal",
+    "apiModel": "kling/v4.5-preview/text-to-video",
+    "name": "Kling 4.5 Preview",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 3,
+    "max": 45,
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 2,
+    "allowEndOnly": true,
+    "mixed": false,
+    "maxReferences": 2,
+    "maxPrompt": 52000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-14",
+    "seed": false
+  },
   "studio/fal/kling/v4/text-to-video": {
     "provider": "fal",
     "apiModel": "kling/v4/text-to-video",

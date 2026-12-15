@@ -85,7 +85,17 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
     if p["seedance20"] == true {
         crate::seedance20::references(refs, s(&p["provider"])?)?;
     }
-    let kling = p["apiModel"] == "kling/v4/text-to-video";
+    let kling45 = p["apiModel"] == "kling/v4.5-preview/text-to-video";
+    let kling = p["apiModel"] == "kling/v4/text-to-video" || kling45;
+    if kling45 {
+        // Fal's weighted text limit is ASCII/52000 + other/22000 <= 1.
+        // Count Unicode scalar values rather than UTF-8 bytes.
+        let units: usize = prompt
+            .chars()
+            .map(|ch| if ch.is_ascii() { 11 } else { 26 })
+            .sum();
+        need(units <= 572_000, "invalid_studio_prompt")?;
+    }
     let pika = p["provider"] == "pika";
     let reference_duration = p["referenceDurationMs"].as_i64().unwrap_or(15000);
     let mut counts = [0i64; 5];
@@ -138,7 +148,9 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
             ],
         };
         need(allowed.contains(&mime), "invalid_reference_mime")?;
-        let max = if p["seedance20"] == true {
+        let max = if kling45 && kind == 0 {
+            30
+        } else if p["seedance20"] == true {
             match kind {
                 1 => 200,
                 2 => 15,
@@ -252,7 +264,7 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
         counts[3] <= 1
             && counts[4] <= 1
             && counts[3] + counts[4] <= n(&p["frames"])?
-            && (counts[4] == 0 || counts[3] == 1),
+            && (counts[4] == 0 || counts[3] == 1 || (kling45 && p["allowEndOnly"] == true)),
         "invalid_reference_frames",
     )?;
     for (i, kind) in ["image", "video", "audio"].iter().enumerate() {
@@ -578,6 +590,24 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
     let app = model
         .strip_suffix("/text-to-video")
         .ok_or(Error("unsupported_studio_endpoint"))?;
+    if app == "kling/v4.5-preview" {
+        // No seed, audio switch, reference arrays or image aspect override.
+        let mut body =
+            json!({"prompt":v["prompt"], "duration":v["duration"], "resolution":v["resolution"]});
+        if let Some(url) = first {
+            body["start_image_url"] = json!(url);
+        }
+        if let Some(url) = last {
+            body["end_image_url"] = json!(url);
+        }
+        let endpoint = if first.is_some() || last.is_some() {
+            "image-to-video"
+        } else {
+            body["aspect_ratio"] = v["aspect"].clone();
+            "text-to-video"
+        };
+        return Ok((format!("/{app}/{endpoint}"), body));
+    }
     if app == "kling/v4" {
         b.as_object_mut().unwrap().remove("seed");
         if let Some(url) = first {
