@@ -9,6 +9,8 @@ use crate::{
     s,
 };
 use serde_json::{Value, json};
+#[path = "pixverse_v7.rs"]
+pub(crate) mod pixverse_v7;
 pub struct Output {
     pub media: Vec<u8>,
     pub response_hash: String,

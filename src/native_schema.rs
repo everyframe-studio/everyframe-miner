@@ -314,7 +314,11 @@ pub fn body(spec: &Value, model: &Value, urls: &[String]) -> Result<Value> {
         crate::ltx25::check(&raw, spec, model)?;
     }
     minimax_policy(&raw, spec, model)?;
-    extra_policy(&raw, spec, model)?;
+    if model["pixverseV7"].is_string() {
+        crate::providers::pixverse_v7::check(&raw, spec, model)?;
+    } else {
+        extra_policy(&raw, spec, model)?;
+    }
     luma_policy(&raw, spec, model)?;
     runway_policy(&raw, spec, model)?;
     if model["provider"] == "vidu" {

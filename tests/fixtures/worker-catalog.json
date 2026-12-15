@@ -2008,6 +2008,50 @@
     {
       "model": "studio/revana/kling-4.5-preview",
       "hash": "6d6654d49578b271a8cf5f1ba429606d23bf29f418339063ea6cea630f8f2e02"
+    },
+    {
+      "model": "studio/native/fal/pixverse/v7/text-to-video",
+      "hash": "a202ac74abbd79fcbdbcee3da92124ba051d18408cfcb0f61fa4378f67905015"
+    },
+    {
+      "model": "studio/native/fal/pixverse/v7/image-to-video",
+      "hash": "0644b161cfe50ca17ae94cef0edff0fda61af8dd8a37dfc01c568356f136dc2b"
+    },
+    {
+      "model": "studio/native/fal/pixverse/v7/reference-to-video",
+      "hash": "75c334fb8d48250d0d162bceeed10a0922f300a1344cba458dd1d53191346562"
+    },
+    {
+      "model": "studio/native/kie/pixverse-v7/text-to-video",
+      "hash": "2ae9609a19c88378a8df302fa4b281d29356654898f8c2836941f0ccb64921b9"
+    },
+    {
+      "model": "studio/native/kie/pixverse-v7/image-to-video",
+      "hash": "2eb47ced3fd707f1ecc453a1307cc76292a5115a1b530a748c3804154e59794b"
+    },
+    {
+      "model": "studio/native/kie/pixverse-v7/reference-to-video",
+      "hash": "fd5cd045e0a44135e11ff8d601d48affd22d55be4a6b3378d416ad21ea10fabb"
+    },
+    {
+      "model": "studio/native/runway/pixverse_v7-text-to-video",
+      "hash": "e75b5c30df5c169da42befdfaec3fd92bc45244af720d838da69f674fb89ac6f"
+    },
+    {
+      "model": "studio/native/runway/pixverse_v7-image-to-video",
+      "hash": "e18ec199f40350ee8644b796a6e02f9d960a20550e3e2d90f8423fb77d1c985e"
+    },
+    {
+      "model": "direct/replicate/pixverse-v7/text-to-video",
+      "hash": "852ac4cf0522ac69e2d3d8ab1a6555ca4ce21aec1580adbab5ffb23aabe2b89d"
+    },
+    {
+      "model": "direct/replicate/pixverse-v7/image-to-video",
+      "hash": "128f963c36944619c030e2e122cdab8cceca7c144dc51acbadd1ffca8189fa04"
+    },
+    {
+      "model": "studio/wavespeed/pixverse/pixverse-v7/reference-to-video",
+      "hash": "74a90e38e630a1608cd9ee01b0a518b5c0bc4dc8b834591b591b8766404e6afa"
     }
   ],
   "numeric": {

@@ -116,6 +116,7 @@ fn native_expansion_submits_once_and_binds_recovery_to_the_input() {
     for (id, m) in native_media::MODELS.as_object().unwrap() {
         // These transports have dedicated fixtures for their provider wire formats.
         if m["ltx25"] == true
+            || m["pixverseV7"].is_string()
             || !m["nativeSchema"].is_object()
             || [
                 "schema-bfl",

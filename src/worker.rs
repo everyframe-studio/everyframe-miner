@@ -79,8 +79,9 @@ pub fn pauses_provider(category: &str) -> bool {
 pub fn output_refused(code: &str) -> bool {
     matches!(code, "http_400" | "http_413" | "http_422")
 }
-fn happywan(model: &str) -> bool {
-    model.starts_with("studio/wavespeed/alibaba/happywan/")
+fn extended_generation(model: &str) -> bool {
+    crate::providers::pixverse_v7::supports_extended(model)
+        || model.starts_with("studio/wavespeed/alibaba/happywan/")
         || model.starts_with("studio/native/fal/alibaba/happy-wan/")
         || model.starts_with("studio/native/pika/alibaba/happywan/")
         || model == "studio/openrouter/alibaba/happywan"
@@ -113,7 +114,11 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
             binding["chain"] = self.chain.clone()
         };
         let long_jobs = challenge["happyWanLongJobs"] == 1
-            && self.provider.models().iter().any(|id| happywan(id));
+            && self
+                .provider
+                .models()
+                .iter()
+                .any(|id| extended_generation(id));
         if long_jobs {
             binding["happyWanLongJobs"] = json!(1);
         }
@@ -346,7 +351,9 @@ impl<R: Runtime, P: Provider> Worker<R, P> {
         let mut delivery_started = false;
         if deadline.saturating_sub(self.runtime.now()) > 1_800_000 {
             need(
-                work["spec"]["model"].as_str().is_some_and(happywan)
+                work["spec"]["model"]
+                    .as_str()
+                    .is_some_and(extended_generation)
                     && self.session["maxJobMs"]
                         == crate::worker_heartbeat::MAX_GENERATION.as_millis() as i64
                     && deadline.saturating_sub(self.runtime.now())

@@ -35,3 +35,4 @@ docs/*
 !Dockerfile
 !LICENSE
 !LICENSE-NOTICE.md
+!config/pixverse-v7.json

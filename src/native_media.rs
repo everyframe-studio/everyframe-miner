@@ -77,6 +77,12 @@ pub static MODELS: LazyLock<Value> = LazyLock::new(|| {
         assert!(models.get(id).is_none());
         models[id] = model.clone();
     }
+    let pixverse: Value = serde_json::from_str(include_str!("../config/pixverse-v7.json"))
+        .expect("reviewed PixVerse V7 models");
+    for (id, m) in pixverse.as_object().unwrap() {
+        assert!(models.get(id).is_none());
+        models[id] = m.clone();
+    }
     models
 });
 
@@ -184,6 +190,7 @@ pub fn spec(value: &Value) -> Result<Value> {
             }
         }
     }
+    crate::providers::pixverse_v7::slots(&mut parameters, &value["references"], policy);
     if policy["h3Image"] == true
         && (value["parameters"].get("area").is_some()
             || value["parameters"].get("aspect_ratio").is_some())
