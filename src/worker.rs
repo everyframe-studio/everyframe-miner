@@ -87,6 +87,10 @@ fn extended_generation(model: &str) -> bool {
         )
         || model.starts_with("studio/wavespeed/alibaba/happywan/")
         || model.starts_with("studio/wavespeed/alibaba/happywan-prime/")
+        || matches!(
+            model,
+            "studio/native/kie/happywan/video" | "studio/native/kie/happywan/video-prime"
+        )
         || model.starts_with("studio/native/runway/happywan-")
         || model.starts_with("studio/native/runway/happywan_prime-")
         || model.starts_with("studio/native/fal/alibaba/happy-wan/")

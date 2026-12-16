@@ -197,7 +197,9 @@ pub fn spec(value: &Value) -> Result<Value> {
             }
         }
     }
-    if crate::ordinal_references::applies(policy) {
+    if policy["adapter"] == "schema-kie-video" {
+        crate::kie_video::slots(&mut parameters, &value["references"], policy);
+    } else if crate::ordinal_references::applies(policy) {
         crate::ordinal_references::slots(&mut parameters, &value["references"], policy);
     } else {
         crate::providers::pixverse_v7::slots(&mut parameters, &value["references"], policy);

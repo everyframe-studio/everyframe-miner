@@ -26,6 +26,7 @@ pub mod hotkey;
 pub mod invitation;
 pub mod job_history;
 pub mod key_check;
+mod kie_video;
 pub mod miner;
 pub mod model_availability;
 pub mod models;

@@ -181,7 +181,11 @@ impl Http for Mock<'_> {
                 "fal" => json!({"request_id":id}),
                 "kie" => {
                     assert_eq!(b["model"], *model);
-                    assert_eq!(b["input"]["quality"], "720p");
+                    match self.m["pricingRule"]["type"].as_str() {
+                        Some("kie-happywan") => assert_eq!(b["input"]["resolution"], "720P"),
+                        Some("kie-kling45") => assert_eq!(b["input"]["resolution"], "1080p"),
+                        _ => assert_eq!(b["input"]["quality"], "720p"),
+                    }
                     json!({"code":200,"data":{"taskId":id}})
                 }
                 "wavespeed" => {
@@ -222,8 +226,17 @@ impl Http for Mock<'_> {
     }
 }
 #[test]
-fn resumed_v7_provider_jobs_use_only_bound_status_and_result_reads() {
-    for (id, m) in registry().as_object().unwrap() {
+fn resumed_provider_jobs_use_only_bound_status_and_result_reads() {
+    let v7 = registry();
+    let additional: Value =
+        serde_json::from_str(include_str!("../config/native-schema-models.json")).unwrap();
+    let kie = additional
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, m)| m["adapter"] == "schema-kie-video");
+    assert_eq!(kie.clone().count(), 4);
+    for (id, m) in v7.as_object().unwrap().iter().chain(kie) {
         let task = native_media::spec(&request(id, m)).unwrap();
         let mock = Mock {
             m,

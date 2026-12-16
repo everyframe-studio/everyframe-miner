@@ -254,6 +254,162 @@
     "deadline": 1200000
   },
   {
+    "model": "studio/native/kie/happywan/video",
+    "request": {
+      "model": "studio/native/kie/happywan/video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [],
+      "parameters": {}
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "audio": true,
+          "reference_task_type": "auto"
+        },
+        "references": []
+      }
+    },
+    "hash": "fdb6fa55b70cd0b93ad7d2f225afad101a033ef22adae96b215c82a19609d5ca",
+    "body": {
+      "duration": 5,
+      "resolution": "720P",
+      "aspect_ratio": "16:9",
+      "audio": true,
+      "reference_task_type": "auto",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video-prime",
+    "request": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [],
+      "parameters": {}
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "audio": true,
+          "reference_task_type": "auto"
+        },
+        "references": []
+      }
+    },
+    "hash": "18968953d1073ca68c0087b95f1940298a1c06f7595e9a3f660e15b89702672a",
+    "body": {
+      "duration": 5,
+      "resolution": "720P",
+      "aspect_ratio": "16:9",
+      "audio": true,
+      "reference_task_type": "auto",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+    "request": {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 123,
+          "mime": "image/png",
+          "role": "first",
+          "width": 1024,
+          "height": 1024,
+          "durationMs": null,
+          "frameCount": null
+        }
+      ],
+      "parameters": {}
+    },
+    "spec": {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 5,
+          "resolution": "1080p",
+          "first_frame_url": "@reference:0"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 123,
+            "mime": "image/png",
+            "role": "first",
+            "width": 1024,
+            "height": 1024,
+            "durationMs": null,
+            "frameCount": null
+          }
+        ]
+      }
+    },
+    "hash": "47fe312341d7a0b888752c2fe9c59f787941ebe4ac8fe498881bcd46c067d1dd",
+    "body": {
+      "duration": 5,
+      "resolution": "1080p",
+      "first_frame_url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+    "request": {
+      "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [],
+      "parameters": {}
+    },
+    "spec": {
+      "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9"
+        },
+        "references": []
+      }
+    },
+    "hash": "a03d90027172e86afc9ec2d5633d6c20e4e5ec14aed7c3cacceadad97c565f9c",
+    "body": {
+      "duration": 5,
+      "resolution": "1080p",
+      "aspect_ratio": "16:9",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
     "model": "studio/native/runway/happywan-image-to-video",
     "request": {
       "model": "studio/native/runway/happywan-image-to-video",
@@ -3178,6 +3334,758 @@
       "prompt": "A small sailboat crosses the lagoon"
     },
     "apiPath": "/api/v3/black-forest-labs/flux-3.1-video/reference-to-video",
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+    "request": {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "last",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        },
+        {
+          "role": "first",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        }
+      ],
+      "parameters": {
+        "duration": 45,
+        "resolution": "480p"
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 45,
+          "resolution": "480p",
+          "first_frame_url": "@reference:1",
+          "last_frame_url": "@reference:0"
+        },
+        "references": [
+          {
+            "role": "last",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          },
+          {
+            "role": "first",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          }
+        ]
+      }
+    },
+    "hash": "caa53036ee98dbc03a50088fda1380466521a9d44fd34e81c1e2fd8add8cdba5",
+    "body": {
+      "duration": 45,
+      "resolution": "480p",
+      "first_frame_url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "last_frame_url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 45,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video",
+    "request": {
+      "model": "studio/native/kie/happywan/video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        },
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5055,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4"
+        },
+        {
+          "role": "audio",
+          "width": 0,
+          "height": 0,
+          "durationMs": 5200,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_audio?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "audio/mpeg"
+        }
+      ],
+      "parameters": {
+        "reference_task_type": "reference",
+        "duration": 8,
+        "resolution": "1080P"
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 8,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "audio": true,
+          "reference_task_type": "reference",
+          "reference_image_urls": [
+            "@reference:0"
+          ],
+          "reference_video_urls": [
+            "@reference:1"
+          ],
+          "reference_audio_urls": [
+            "@reference:2"
+          ]
+        },
+        "references": [
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          },
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5055,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4"
+          },
+          {
+            "role": "audio",
+            "width": 0,
+            "height": 0,
+            "durationMs": 5200,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_audio?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "audio/mpeg"
+          }
+        ]
+      }
+    },
+    "hash": "ebc0c951c855ae5698a5a5f3ccd2029568219ecfed1200f593bb5e239e38dd3c",
+    "body": {
+      "duration": 8,
+      "resolution": "1080P",
+      "aspect_ratio": "16:9",
+      "audio": true,
+      "reference_task_type": "reference",
+      "reference_image_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_image?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "reference_video_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "reference_audio_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_audio?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 8,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video",
+    "request": {
+      "model": "studio/native/kie/happywan/video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5055,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4"
+        }
+      ],
+      "parameters": {
+        "reference_task_type": "edit",
+        "aspect_ratio": "adaptive",
+        "duration": -1
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": -1,
+          "resolution": "720p",
+          "aspect_ratio": "adaptive",
+          "audio": true,
+          "reference_task_type": "edit",
+          "reference_video_urls": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5055,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4"
+          }
+        ]
+      }
+    },
+    "hash": "b3ae53e53b80dfcbab11156e79156e02c5728bd0397c074cabfc85ea7b0e51be",
+    "body": {
+      "duration": -1,
+      "resolution": "720P",
+      "aspect_ratio": "adaptive",
+      "audio": true,
+      "reference_task_type": "edit",
+      "reference_video_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5.055,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video",
+    "request": {
+      "model": "studio/native/kie/happywan/video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5055,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4"
+        }
+      ],
+      "parameters": {
+        "reference_task_type": "extend",
+        "aspect_ratio": "adaptive",
+        "duration": 12
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 12,
+          "resolution": "720p",
+          "aspect_ratio": "adaptive",
+          "audio": true,
+          "reference_task_type": "extend",
+          "reference_video_urls": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5055,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4"
+          }
+        ]
+      }
+    },
+    "hash": "9a23b10b9f30a2d79ca712642691bdb197ca73518597c1aef47c599b5697789b",
+    "body": {
+      "duration": 12,
+      "resolution": "720P",
+      "aspect_ratio": "adaptive",
+      "audio": true,
+      "reference_task_type": "extend",
+      "reference_video_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 12,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video",
+    "request": {
+      "model": "studio/native/kie/happywan/video",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "first",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        },
+        {
+          "role": "last",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        }
+      ],
+      "parameters": {
+        "aspect_ratio": "adaptive",
+        "resolution": "480p"
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 5,
+          "resolution": "480p",
+          "aspect_ratio": "adaptive",
+          "audio": true,
+          "reference_task_type": "auto",
+          "first_frame_url": "@reference:0",
+          "last_frame_url": "@reference:1"
+        },
+        "references": [
+          {
+            "role": "first",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          },
+          {
+            "role": "last",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          }
+        ]
+      }
+    },
+    "hash": "b528ea19cf86667fdefaca7c3156af3b6da0d10df731078925c6d8c63faa0ef3",
+    "body": {
+      "duration": 5,
+      "resolution": "480P",
+      "aspect_ratio": "adaptive",
+      "audio": true,
+      "reference_task_type": "auto",
+      "first_frame_url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "last_frame_url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video-prime",
+    "request": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        },
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5055,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4"
+        },
+        {
+          "role": "audio",
+          "width": 0,
+          "height": 0,
+          "durationMs": 5200,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_audio?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "audio/mpeg"
+        }
+      ],
+      "parameters": {
+        "reference_task_type": "reference",
+        "duration": 8,
+        "resolution": "1080P"
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 8,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "audio": true,
+          "reference_task_type": "reference",
+          "reference_image_urls": [
+            "@reference:0"
+          ],
+          "reference_video_urls": [
+            "@reference:1"
+          ],
+          "reference_audio_urls": [
+            "@reference:2"
+          ]
+        },
+        "references": [
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          },
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5055,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4"
+          },
+          {
+            "role": "audio",
+            "width": 0,
+            "height": 0,
+            "durationMs": 5200,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_audio?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "audio/mpeg"
+          }
+        ]
+      }
+    },
+    "hash": "bb2f4714efc4c62a053ce70d909aee769358947c530d50369e5e22f1435b4b7d",
+    "body": {
+      "duration": 8,
+      "resolution": "1080P",
+      "aspect_ratio": "16:9",
+      "audio": true,
+      "reference_task_type": "reference",
+      "reference_image_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_image?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "reference_video_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "reference_audio_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_audio?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 8,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video-prime",
+    "request": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5055,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4"
+        }
+      ],
+      "parameters": {
+        "reference_task_type": "edit",
+        "aspect_ratio": "adaptive",
+        "duration": -1
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": -1,
+          "resolution": "720p",
+          "aspect_ratio": "adaptive",
+          "audio": true,
+          "reference_task_type": "edit",
+          "reference_video_urls": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5055,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4"
+          }
+        ]
+      }
+    },
+    "hash": "4e51fd36997700eee904d219f6a07839d7cef45595aab68f2b16f79f93503baf",
+    "body": {
+      "duration": -1,
+      "resolution": "720P",
+      "aspect_ratio": "adaptive",
+      "audio": true,
+      "reference_task_type": "edit",
+      "reference_video_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 5.055,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video-prime",
+    "request": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5055,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4"
+        }
+      ],
+      "parameters": {
+        "reference_task_type": "extend",
+        "aspect_ratio": "adaptive",
+        "duration": 12
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 12,
+          "resolution": "720p",
+          "aspect_ratio": "adaptive",
+          "audio": true,
+          "reference_task_type": "extend",
+          "reference_video_urls": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5055,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4"
+          }
+        ]
+      }
+    },
+    "hash": "6c3b59cd7f086bf3999cb94885da8481a7fdee863e8fd064e35c2d1210f1bf81",
+    "body": {
+      "duration": 12,
+      "resolution": "720P",
+      "aspect_ratio": "adaptive",
+      "audio": true,
+      "reference_task_type": "extend",
+      "reference_video_urls": [
+        "https://api.everyframe.studio/v1/attachment/att_video?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
+    "duration": 12,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/native/kie/happywan/video-prime",
+    "request": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "first",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        },
+        {
+          "role": "last",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        }
+      ],
+      "parameters": {
+        "aspect_ratio": "adaptive",
+        "resolution": "480p"
+      }
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "parameters": {
+          "duration": 5,
+          "resolution": "480p",
+          "aspect_ratio": "adaptive",
+          "audio": true,
+          "reference_task_type": "auto",
+          "first_frame_url": "@reference:0",
+          "last_frame_url": "@reference:1"
+        },
+        "references": [
+          {
+            "role": "first",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          },
+          {
+            "role": "last",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          }
+        ]
+      }
+    },
+    "hash": "7cb651249636814c9cd81f754c6d82c2c1b944af69a8bcf091ec256b80cc58b7",
+    "body": {
+      "duration": 5,
+      "resolution": "480P",
+      "aspect_ratio": "adaptive",
+      "audio": true,
+      "reference_task_type": "auto",
+      "first_frame_url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "last_frame_url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prompt": "A small sailboat crosses the lagoon"
+    },
+    "apiPath": "/api/v1/jobs/createTask",
     "duration": 5,
     "deadline": 1200000
   }

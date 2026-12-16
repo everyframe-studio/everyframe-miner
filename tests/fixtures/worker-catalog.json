@@ -2082,6 +2082,22 @@
       "hash": "39fd1b6bf503e1fa601ffa002e95683dcb251a8498a1f978bdc5a694c9317967"
     },
     {
+      "model": "studio/native/kie/happywan/video",
+      "hash": "0f98cd00db4dd27c18744910dc16299fe50a85620d9feeee7a2593d255804279"
+    },
+    {
+      "model": "studio/native/kie/happywan/video-prime",
+      "hash": "548f39a8053021f8fd784531d7e85dd17810c47a10b040b8df29407d9fb7e29f"
+    },
+    {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "hash": "5620af91d4ad0ca08c57b2ee38b2c70330600da65a7d60e4b1fc2ab4d45644b4"
+    },
+    {
+      "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+      "hash": "6523182c7e32e0645cdd731568bac20c2cdde095f319506808a0fbe053044499"
+    },
+    {
       "model": "studio/native/runway/happywan-image-to-video",
       "hash": "721ef5882b6e6cef5e06b8016fcffc148181f20facc0792797d9011dfd18e59a"
     },

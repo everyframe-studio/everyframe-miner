@@ -150,7 +150,8 @@ pub(crate) fn check(raw: &Value, spec: &Value, m: &Value) -> Result<()> {
 }
 
 pub(crate) fn queued(m: &Value) -> bool {
-    m["pixverseV7"].is_string() && matches!(m["provider"].as_str(), Some("fal" | "kie"))
+    (m["pixverseV7"].is_string() && matches!(m["provider"].as_str(), Some("fal" | "kie")))
+        || (m["provider"] == "kie" && m["adapter"] == "schema-kie-video")
 }
 
 impl Router<'_> {

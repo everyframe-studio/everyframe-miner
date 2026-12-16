@@ -113,6 +113,122 @@
     "hash": "d6fed8741e6a35177b5a8421733aea4c3873edd96f47a57b8bc7055540049bd6"
   },
   {
+    "model": "studio/native/kie/happywan/video",
+    "provider": "kie",
+    "request": {
+      "model": "studio/native/kie/happywan/video",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "audio": true,
+          "reference_task_type": "auto"
+        },
+        "references": []
+      }
+    },
+    "hash": "a3dda5d67bed28cd0b12b9674eb083ee68a0fb9a2a846eaa1d982a24bd970d12"
+  },
+  {
+    "model": "studio/native/kie/happywan/video-prime",
+    "provider": "kie",
+    "request": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "studio/native/kie/happywan/video-prime",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "audio": true,
+          "reference_task_type": "auto"
+        },
+        "references": []
+      }
+    },
+    "hash": "470d589f5a8815c5ce8148b5af70898b527c5eaef9d3269b43cab091e8f632da"
+  },
+  {
+    "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+    "provider": "kie",
+    "request": {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 123,
+          "mime": "image/png",
+          "role": "first",
+          "width": 1024,
+          "height": 1024,
+          "durationMs": null,
+          "frameCount": null
+        }
+      ]
+    },
+    "spec": {
+      "model": "studio/native/kie/kling-4.5-preview/image-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": 5,
+          "resolution": "1080p",
+          "first_frame_url": "@reference:0"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_example?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 123,
+            "mime": "image/png",
+            "role": "first",
+            "width": 1024,
+            "height": 1024,
+            "durationMs": null,
+            "frameCount": null
+          }
+        ]
+      }
+    },
+    "hash": "68f606afb054a9e20aa2603b0a6acbe8d179ea29f133d6a41fc5b494ca80ff22"
+  },
+  {
+    "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+    "provider": "kie",
+    "request": {
+      "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "studio/native/kie/kling-4.5-preview/text-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": 5,
+          "resolution": "1080p",
+          "aspect_ratio": "16:9"
+        },
+        "references": []
+      }
+    },
+    "hash": "8ab3608662ab377ba23ff2e7d6c570c78f26438b790eb718fa0901130230fb0a"
+  },
+  {
     "model": "studio/native/runway/happywan-image-to-video",
     "provider": "runway",
     "request": {

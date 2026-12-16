@@ -112,3 +112,43 @@ fn reject_unsupported_kling_frames_and_unpriced_transform_modes() {
     }
     assert!(cases >= 4);
 }
+
+#[test]
+fn kie_owned_references_and_billable_duration_are_locked() {
+    let mut cases = 0;
+    for row in examples() {
+        let v = &row["spec"];
+        let id = row["model"].as_str().unwrap();
+        if !id.starts_with("studio/native/kie/") {
+            continue;
+        }
+        let mut bad = v.clone();
+        bad["input"]["parameters"]["duration"] = json!(0);
+        assert!(models::check(&bad).is_err());
+        let refs = v["input"]["references"].as_array().unwrap();
+        let mut injected = v.clone();
+        injected["input"]["parameters"]["first_frame_url"] = json!("https://example.org/input.png");
+        assert!(models::check(&injected).is_err());
+        if let Some(i) = refs.iter().position(|r| r["role"] == "video") {
+            let mut short = v.clone();
+            short["input"]["references"][i]["durationMs"] = json!(1999);
+            assert!(models::check(&short).is_err());
+            let mut detached = v.clone();
+            detached["input"]["references"][i]["role"] = json!("image");
+            assert!(models::check(&detached).is_err());
+        }
+        if v["input"]["parameters"]["reference_task_type"] == "edit" {
+            let mut wrong = v.clone();
+            wrong["input"]["parameters"]["duration"] = json!(5);
+            assert!(models::check(&wrong).is_err());
+        }
+        if id.ends_with("image-to-video") {
+            let mut bad_role = v.clone();
+            bad_role["input"]["parameters"]["first_frame_url"] = json!("@reference:0");
+            bad_role["input"]["references"][0]["role"] = json!("last");
+            assert!(models::check(&bad_role).is_err());
+        }
+        cases += 1;
+    }
+    assert_eq!(cases, 13);
+}

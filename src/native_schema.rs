@@ -314,7 +314,9 @@ pub fn body(spec: &Value, model: &Value, urls: &[String]) -> Result<Value> {
         crate::ltx25::check(&raw, spec, model)?;
     }
     minimax_policy(&raw, spec, model)?;
-    if crate::ordinal_references::applies(model) {
+    if model["adapter"] == "schema-kie-video" {
+        crate::kie_video::check(&raw, spec, model)?;
+    } else if crate::ordinal_references::applies(model) {
         crate::ordinal_references::check(&raw, spec, model)?;
     } else if model["pixverseV7"].is_string() {
         crate::providers::pixverse_v7::check(&raw, spec, model)?;
@@ -337,7 +339,10 @@ pub fn body(spec: &Value, model: &Value, urls: &[String]) -> Result<Value> {
         "unbound_native_reference",
     )?;
     validate(&model["nativeSchema"], &resolved)?;
-    let body = materialize(&model["nativeSchema"], &resolved);
+    let mut body = materialize(&model["nativeSchema"], &resolved);
+    if model["pricingRule"]["type"] == "kie-happywan" {
+        body["resolution"] = serde_json::json!(crate::s(&body["resolution"])?.to_ascii_uppercase());
+    }
     check_references(&body, "", &model["referencePaths"], urls)?;
     Ok(body)
 }
