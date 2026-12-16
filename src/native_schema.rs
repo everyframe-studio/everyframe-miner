@@ -574,7 +574,11 @@ fn replicate_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
                 let min = rule["minSide"].as_u64().unwrap_or(1);
                 let max = rule["maxSide"].as_u64().unwrap_or(16384);
                 need(
-                    (min..=max).contains(&w) && (min..=max).contains(&h),
+                    (min..=max).contains(&w)
+                        && (min..=max).contains(&h)
+                        && rule["maxPixels"]
+                            .as_u64()
+                            .is_none_or(|pixels| w * h <= pixels),
                     "invalid_reference_dimensions",
                 )?;
             }
@@ -593,6 +597,51 @@ fn replicate_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
     };
     let mode = model["replicateMode"].as_str().unwrap_or("");
     let ok = match mode {
+        "kling-image4" => {
+            // The supplier reduces the prompt limit at eight reference images.
+            let units: usize = crate::s(&spec["input"]["prompt"])?
+                .chars()
+                .map(|c| if c.is_ascii() { 21 } else { 50 })
+                .sum();
+            let series = raw["result_type"] == "series";
+            let selected = if series {
+                raw["series_amount"].as_u64()
+            } else {
+                raw["num_images"].as_u64()
+            };
+            let max_count = match crate::s(&raw["resolution"])? {
+                "8k" => 1,
+                "4k" => 4,
+                _ => 10,
+            };
+            units <= if refs.len() >= 8 { 210_000 } else { 1_050_000 }
+                && refs.iter().all(kling_frame)
+                && (!series || raw["num_images"] == 1)
+                && series == has("series_amount")
+                && selected.is_some_and(|n| n <= max_count)
+        }
+        "flux-3-video" => {
+            !(has("images") && has("start_video"))
+                && (raw["draft"] != true || raw["resolution"] == "720p")
+        }
+        "flux-3.1-image" => {
+            let at = |marker: &Value| {
+                marker
+                    .as_str()
+                    .and_then(|v| v.strip_prefix("@reference:"))
+                    .and_then(|v| v.parse::<usize>().ok())
+                    .and_then(|i| refs.get(i))
+            };
+            let first = at(&raw["images"][0]);
+            (raw["aspect_ratio"] != "match_first_image" || first.is_some())
+                && (!has("mask")
+                    || (refs.len() <= 10
+                        && first.zip(at(&raw["mask"])).is_some_and(|(img, mask)| {
+                            let edge = |r: &Value, k: &str| r[k].as_u64().unwrap_or_default();
+                            edge(img, "width") * edge(mask, "height")
+                                == edge(img, "height") * edge(mask, "width")
+                        })))
+        }
         "kling45" => {
             kling_prompt(spec)?
                 && (!has("end_image") || has("start_image"))

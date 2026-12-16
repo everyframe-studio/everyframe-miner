@@ -1,0 +1,822 @@
+[
+  {
+    "model": "direct/replicate/kling-image-4.0",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/kling-image-4.0",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/kling-image-4.0",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "2k",
+          "aspect_ratio": "auto",
+          "num_images": 1,
+          "result_type": "single"
+        },
+        "references": []
+      }
+    },
+    "hash": "f044e62261b80277aeb5973fd7e91b28896524cfff0cec53dcc5663135e98cce",
+    "body": {
+      "resolution": "2k",
+      "aspect_ratio": "auto",
+      "num_images": 1,
+      "result_type": "single",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/kwaivgi/kling-v4-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 18900
+  },
+  {
+    "model": "direct/replicate/nano-banana-3",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/nano-banana-3",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/nano-banana-3",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "1K",
+          "aspect_ratio": "match_input_image",
+          "output_format": "png",
+          "transparent_background": false,
+          "thinking_level": "medium"
+        },
+        "references": []
+      }
+    },
+    "hash": "6c6f0e6fcdc15c144643bc70f41a6eea3302360dea7351a67d67c0c2c10765f5",
+    "body": {
+      "resolution": "1K",
+      "aspect_ratio": "match_input_image",
+      "output_format": "png",
+      "transparent_background": false,
+      "thinking_level": "medium",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/google/nano-banana-3/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 33600
+  },
+  {
+    "model": "direct/replicate/flux-3-image",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-image",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-image",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "1k",
+          "aspect_ratio": "auto",
+          "grounding": false,
+          "output_format": "png",
+          "output_quality": 90,
+          "safety_tolerance": 2
+        },
+        "references": []
+      }
+    },
+    "hash": "8c09500e91a8ad617227268e3f31165250b4ad011b33406e074667b18b5b6547",
+    "body": {
+      "resolution": "1k",
+      "aspect_ratio": "auto",
+      "grounding": false,
+      "output_format": "png",
+      "output_quality": 90,
+      "safety_tolerance": 2,
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 48000
+  },
+  {
+    "model": "direct/replicate/flux-3.1-image",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3.1-image",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3.1-image",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "1MP",
+          "aspect_ratio": "auto",
+          "grounding": "off",
+          "output_format": "png",
+          "output_quality": 90,
+          "safety_tolerance": 2,
+          "mode": "quality"
+        },
+        "references": []
+      }
+    },
+    "hash": "773eaa4deec05ad8b5e55582e52b42030cdcac7ea6441a86f04cad949263e5ee",
+    "body": {
+      "resolution": "1MP",
+      "aspect_ratio": "auto",
+      "grounding": "off",
+      "output_format": "png",
+      "output_quality": 90,
+      "safety_tolerance": 2,
+      "mode": "quality",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3.1-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 30000
+  },
+  {
+    "model": "direct/replicate/flux-3-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-video",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": "5",
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "draft": false,
+          "generate_audio": true,
+          "safety_tolerance": 2
+        },
+        "references": []
+      }
+    },
+    "hash": "f7e366a7c65ff970c177e252701c95491f8f64e7dd57627bb95e838b46e6fbd6",
+    "body": {
+      "duration": "5",
+      "resolution": "720p",
+      "aspect_ratio": "16:9",
+      "draft": false,
+      "generate_audio": true,
+      "safety_tolerance": 2,
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3/predictions",
+    "duration": 5,
+    "deadline": 1200000,
+    "fee": 850000
+  },
+  {
+    "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "bytes": 3000,
+          "mime": "image/jpeg",
+          "role": "first",
+          "width": 1280,
+          "height": 720
+        }
+      ]
+    },
+    "spec": {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "image": "@reference:0",
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "auto"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "bytes": 3000,
+            "mime": "image/jpeg",
+            "role": "first",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    "hash": "a75bd4043416583ca5d22c3f4071654b17eb58dfd27a4b008ecfb6c52012c0ea",
+    "body": {
+      "image": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "duration": 5,
+      "resolution": "720p",
+      "aspect_ratio": "auto",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/xai/grok-imagine-video-1.5/predictions",
+    "duration": 5,
+    "deadline": 1200000,
+    "fee": 400000
+  },
+  {
+    "model": "direct/replicate/kling-image-4.0",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/kling-image-4.0",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "parameters": {
+        "resolution": "4k",
+        "result_type": "series",
+        "series_amount": 3,
+        "reference_images": [
+          "@reference:1",
+          "@reference:0"
+        ]
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/kling-image-4.0",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "4k",
+          "aspect_ratio": "auto",
+          "num_images": 1,
+          "result_type": "series",
+          "series_amount": 3,
+          "reference_images": [
+            "@reference:1",
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ]
+      }
+    },
+    "hash": "fa1a149a57001749e7eb67d5868668a9a8b34e52492a6348d31ff9fd15a343b7",
+    "body": {
+      "resolution": "4k",
+      "aspect_ratio": "auto",
+      "num_images": 1,
+      "result_type": "series",
+      "series_amount": 3,
+      "reference_images": [
+        "https://api.everyframe.studio/v1/attachment/att_image1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/kwaivgi/kling-v4-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 86259
+  },
+  {
+    "model": "direct/replicate/kling-image-4.0",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/kling-image-4.0",
+      "prompt": "A sailboat at sunrise",
+      "references": [],
+      "parameters": {
+        "resolution": "8k"
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/kling-image-4.0",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "8k",
+          "aspect_ratio": "auto",
+          "num_images": 1,
+          "result_type": "single"
+        },
+        "references": []
+      }
+    },
+    "hash": "d7eaa7a2733864138aba8c78e102b885af57dd3a49fda7a59c1a8c51f7fd85e2",
+    "body": {
+      "resolution": "8k",
+      "aspect_ratio": "auto",
+      "num_images": 1,
+      "result_type": "single",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/kwaivgi/kling-v4-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 47100
+  },
+  {
+    "model": "direct/replicate/nano-banana-3",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/nano-banana-3",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "parameters": {
+        "resolution": "8K",
+        "image_input": [
+          "@reference:0"
+        ],
+        "transparent_background": true,
+        "output_format": "jpg"
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/nano-banana-3",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "8K",
+          "aspect_ratio": "match_input_image",
+          "output_format": "jpg",
+          "transparent_background": true,
+          "thinking_level": "medium",
+          "image_input": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    },
+    "hash": "686f3a5d91f3afd5488a57c9f17dd08259a3ef7b8719bcc150973cfe1bc45eee",
+    "body": {
+      "resolution": "8K",
+      "aspect_ratio": "match_input_image",
+      "output_format": "jpg",
+      "transparent_background": true,
+      "thinking_level": "medium",
+      "image_input": [
+        "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/google/nano-banana-3/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 340200
+  },
+  {
+    "model": "direct/replicate/flux-3-image",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-image",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "parameters": {
+        "resolution": "2k",
+        "images": [
+          "@reference:0"
+        ]
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-image",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "2k",
+          "aspect_ratio": "auto",
+          "grounding": false,
+          "output_format": "png",
+          "output_quality": 90,
+          "safety_tolerance": 2,
+          "images": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    },
+    "hash": "d1391295153985be0c0a250b6defe033f69a1a828ba742ae7b330ffc62c21565",
+    "body": {
+      "resolution": "2k",
+      "aspect_ratio": "auto",
+      "grounding": false,
+      "output_format": "png",
+      "output_quality": 90,
+      "safety_tolerance": 2,
+      "images": [
+        "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 100000
+  },
+  {
+    "model": "direct/replicate/flux-3.1-image",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3.1-image",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "role": "mask",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_mask1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "parameters": {
+        "resolution": "16MP",
+        "mode": "fast",
+        "images": [
+          "@reference:1"
+        ],
+        "mask": "@reference:0",
+        "aspect_ratio": "match_first_image"
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3.1-image",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "16MP",
+          "aspect_ratio": "match_first_image",
+          "grounding": "off",
+          "output_format": "png",
+          "output_quality": 90,
+          "safety_tolerance": 2,
+          "mode": "fast",
+          "images": [
+            "@reference:1"
+          ],
+          "mask": "@reference:0"
+        },
+        "references": [
+          {
+            "role": "mask",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_mask1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          },
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    },
+    "hash": "e6b6dc55c42e4120a430ba3aac5c4202bb1934e7835bcf8389edd8eec6cd5d10",
+    "body": {
+      "resolution": "16MP",
+      "aspect_ratio": "match_first_image",
+      "grounding": "off",
+      "output_format": "png",
+      "output_quality": 90,
+      "safety_tolerance": 2,
+      "mode": "fast",
+      "images": [
+        "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "mask": "https://api.everyframe.studio/v1/attachment/att_mask1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3.1-image/predictions",
+    "duration": null,
+    "deadline": 480000,
+    "fee": 110000
+  },
+  {
+    "model": "direct/replicate/flux-3-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "role": "image",
+          "width": 1280,
+          "height": 720,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_image1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "parameters": {
+        "duration": "20",
+        "images": [
+          "@reference:1",
+          "@reference:0"
+        ],
+        "draft": true
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": "20",
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "draft": true,
+          "generate_audio": true,
+          "safety_tolerance": 2,
+          "images": [
+            "@reference:1",
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "role": "image",
+            "width": 1280,
+            "height": 720,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_image1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        ]
+      }
+    },
+    "hash": "907be25dc429d53bd4ae613a1e53b05b8773219503b889676ebc260e2e750b43",
+    "body": {
+      "duration": "20",
+      "resolution": "720p",
+      "aspect_ratio": "16:9",
+      "draft": true,
+      "generate_audio": true,
+      "safety_tolerance": 2,
+      "images": [
+        "https://api.everyframe.studio/v1/attachment/att_image1?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "https://api.everyframe.studio/v1/attachment/att_image0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3/predictions",
+    "duration": 20,
+    "deadline": 1200000,
+    "fee": 1200000
+  },
+  {
+    "model": "direct/replicate/flux-3-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "role": "video",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 5120,
+          "bytes": 900,
+          "url": "https://api.everyframe.studio/v1/attachment/att_video0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "video/mp4",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "parameters": {
+        "duration": "12",
+        "start_video": "@reference:0",
+        "resolution": "1080p"
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": "12",
+          "resolution": "1080p",
+          "aspect_ratio": "16:9",
+          "draft": false,
+          "generate_audio": true,
+          "safety_tolerance": 2,
+          "start_video": "@reference:0"
+        },
+        "references": [
+          {
+            "role": "video",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 5120,
+            "bytes": 900,
+            "url": "https://api.everyframe.studio/v1/attachment/att_video0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "video/mp4",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    },
+    "hash": "b90342dd1b17d72a984b3215cdc378dc373e0bdbe584117d95b1192cb1c09f67",
+    "body": {
+      "duration": "12",
+      "resolution": "1080p",
+      "aspect_ratio": "16:9",
+      "draft": false,
+      "generate_audio": true,
+      "safety_tolerance": 2,
+      "start_video": "https://api.everyframe.studio/v1/attachment/att_video0?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/black-forest-labs/flux-3/predictions",
+    "duration": 12,
+    "deadline": 1200000,
+    "fee": 6360000
+  },
+  {
+    "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "bytes": 3000,
+          "mime": "image/jpeg",
+          "role": "first",
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "parameters": {
+        "duration": 15,
+        "resolution": "480p"
+      }
+    },
+    "spec": {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "image": "@reference:0",
+          "duration": 15,
+          "resolution": "480p",
+          "aspect_ratio": "auto"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "bytes": 3000,
+            "mime": "image/jpeg",
+            "role": "first",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    "hash": "a937967c136cb376c6f41886336cb95c1824d4bc334d0da0847f4a899cd443da",
+    "body": {
+      "image": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "duration": 15,
+      "resolution": "480p",
+      "aspect_ratio": "auto",
+      "prompt": "A sailboat at sunrise"
+    },
+    "apiPath": "/v1/models/xai/grok-imagine-video-1.5/predictions",
+    "duration": 15,
+    "deadline": 1200000,
+    "fee": 1200000
+  }
+]

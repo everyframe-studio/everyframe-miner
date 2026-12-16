@@ -1,0 +1,168 @@
+[
+  {
+    "model": "direct/replicate/kling-image-4.0",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/kling-image-4.0",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/kling-image-4.0",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "2k",
+          "aspect_ratio": "auto",
+          "num_images": 1,
+          "result_type": "single"
+        },
+        "references": []
+      }
+    },
+    "hash": "f044e62261b80277aeb5973fd7e91b28896524cfff0cec53dcc5663135e98cce"
+  },
+  {
+    "model": "direct/replicate/nano-banana-3",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/nano-banana-3",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/nano-banana-3",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "1K",
+          "aspect_ratio": "match_input_image",
+          "output_format": "png",
+          "transparent_background": false,
+          "thinking_level": "medium"
+        },
+        "references": []
+      }
+    },
+    "hash": "6c6f0e6fcdc15c144643bc70f41a6eea3302360dea7351a67d67c0c2c10765f5"
+  },
+  {
+    "model": "direct/replicate/flux-3-image",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-image",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-image",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "1k",
+          "aspect_ratio": "auto",
+          "grounding": false,
+          "output_format": "png",
+          "output_quality": 90,
+          "safety_tolerance": 2
+        },
+        "references": []
+      }
+    },
+    "hash": "8c09500e91a8ad617227268e3f31165250b4ad011b33406e074667b18b5b6547"
+  },
+  {
+    "model": "direct/replicate/flux-3.1-image",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3.1-image",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3.1-image",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "1MP",
+          "aspect_ratio": "auto",
+          "grounding": "off",
+          "output_format": "png",
+          "output_quality": 90,
+          "safety_tolerance": 2,
+          "mode": "quality"
+        },
+        "references": []
+      }
+    },
+    "hash": "773eaa4deec05ad8b5e55582e52b42030cdcac7ea6441a86f04cad949263e5ee"
+  },
+  {
+    "model": "direct/replicate/flux-3-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/flux-3-video",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/replicate/flux-3-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": "5",
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "draft": false,
+          "generate_audio": true,
+          "safety_tolerance": 2
+        },
+        "references": []
+      }
+    },
+    "hash": "f7e366a7c65ff970c177e252701c95491f8f64e7dd57627bb95e838b46e6fbd6"
+  },
+  {
+    "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "bytes": 3000,
+          "mime": "image/jpeg",
+          "role": "first",
+          "width": 1280,
+          "height": 720
+        }
+      ]
+    },
+    "spec": {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "image": "@reference:0",
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "auto"
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_replicate_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "bytes": 3000,
+            "mime": "image/jpeg",
+            "role": "first",
+            "width": 1280,
+            "height": 720
+          }
+        ]
+      }
+    },
+    "hash": "a75bd4043416583ca5d22c3f4071654b17eb58dfd27a4b008ecfb6c52012c0ea"
+  }
+]

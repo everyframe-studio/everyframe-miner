@@ -20,8 +20,13 @@ impl Router<'_> {
         let kind = s(&model["kind"])?;
         let policy = &model["replicateOutput"];
         let parameters = &spec["input"]["parameters"];
-        let expected = policy["countField"]
-            .as_str()
+        let count_field =
+            if model["replicateMode"] == "kling-image4" && parameters["result_type"] == "series" {
+                Some("series_amount")
+            } else {
+                policy["countField"].as_str()
+            };
+        let expected = count_field
             .and_then(|key| parameters[key].as_u64())
             .unwrap_or(1) as usize;
         let urls = if let Some(values) = data["output"].as_array() {

@@ -2272,6 +2272,30 @@
     {
       "model": "studio/vidlab/wan-4-prime",
       "hash": "e0e073849dd440533017b655dd592009f669c9a389dbc183ac4a7c7dc75bb29d"
+    },
+    {
+      "model": "direct/replicate/kling-image-4.0",
+      "hash": "0efdea61e979197f96949a05557f0e138ee64b10e48eafbeb58982f7067c67c4"
+    },
+    {
+      "model": "direct/replicate/nano-banana-3",
+      "hash": "8561fca8dd9d53fcbec070faa1ec2da43bb36f6fed77110b7f43fc236dd82c89"
+    },
+    {
+      "model": "direct/replicate/flux-3-image",
+      "hash": "582e71872c0d4b45527b9086edf21cdbe6a54fe475a8613e2d9da4288e54b0f6"
+    },
+    {
+      "model": "direct/replicate/flux-3.1-image",
+      "hash": "a128fc4649232f7c193500468e411728d97f5f813fb0d08895d15779d7b995ef"
+    },
+    {
+      "model": "direct/replicate/flux-3-video",
+      "hash": "1daa9be9ec03ec24cf57067831579c4f1957d1a27894cf5b05b109af53c2b73f"
+    },
+    {
+      "model": "direct/replicate/grok-imagine-video-1.5/image-to-video",
+      "hash": "10c971df09bb3f5dc532cd3060491bf5848f16b580e58770434d2f6b5a7b622d"
     }
   ],
   "numeric": {
