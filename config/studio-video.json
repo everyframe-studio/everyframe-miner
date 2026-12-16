@@ -1792,5 +1792,331 @@
     "deadlineMs": 1200000,
     "schemaCheckedAt": "2026-12-16",
     "seed": false
+  },
+  "studio/vidlab/wan-4-preview": {
+    "provider": "vidlab",
+    "apiModel": "wan-4-preview",
+    "name": "HappyWan (VidLab)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 14,
+      "video": 10,
+      "audio": 10
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 14,
+    "maxPrompt": 20000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": false,
+    "sourceUrl": "https://docs.vidlab.ai/models/wan-4-preview",
+    "workRates": {
+      "seconds": {
+        "720p": 50000,
+        "480p": 25000,
+        "1080p": 100000
+      },
+      "withVideoSeconds": {
+        "720p": 50000,
+        "480p": 25000,
+        "1080p": 100000
+      }
+    },
+    "referenceDurationMs": 45000,
+    "referenceTotalDurationMs": 45000
+  },
+  "studio/revana/happywan": {
+    "provider": "revana",
+    "apiModel": "happywan",
+    "name": "HappyWan (Revana)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 14,
+      "video": 10,
+      "audio": 0
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 14,
+    "maxPrompt": 20000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": false,
+    "sourceUrl": "https://revana.si/models/happywan",
+    "workRates": {
+      "seconds": {
+        "720p": 73000,
+        "480p": 37000,
+        "1080p": 146000
+      },
+      "withVideoSeconds": {
+        "720p": 73000,
+        "480p": 37000,
+        "1080p": 146000
+      }
+    },
+    "referenceDurationMs": 45000,
+    "referenceTotalDurationMs": 45000
+  },
+  "studio/nanoapi/happy-wan": {
+    "provider": "nanoapi",
+    "apiModel": "happy-wan",
+    "name": "HappyWan (NanoAPI)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 14,
+      "video": 0,
+      "audio": 10
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 14,
+    "maxPrompt": 8000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": false,
+    "sourceUrl": "https://nanoapi.ai/docs/happy-wan",
+    "workRates": {
+      "seconds": {
+        "720p": 60000,
+        "480p": 30000,
+        "1080p": 120000
+      }
+    },
+    "referenceDurationMs": 45000,
+    "referenceTotalDurationMs": 45000
+  },
+  "studio/vidlab/wan-4-prime": {
+    "provider": "vidlab",
+    "apiModel": "wan-4-prime",
+    "name": "HappyWan Prime (VidLab)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 14,
+      "video": 10,
+      "audio": 10
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 14,
+    "maxPrompt": 20000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": true,
+    "sourceUrl": "https://docs.vidlab.ai/models/wan-4-prime",
+    "workRates": {
+      "seconds": {
+        "720p": 116000,
+        "480p": 58000,
+        "1080p": 231000
+      },
+      "withVideoSeconds": {
+        "720p": 93000,
+        "480p": 46000,
+        "1080p": 185000
+      }
+    },
+    "referenceDurationMs": 45000,
+    "referenceTotalDurationMs": 45000
+  },
+  "studio/revana/happywan-prime": {
+    "provider": "revana",
+    "apiModel": "happywan-prime",
+    "name": "HappyWan Prime (Revana)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 14,
+      "video": 10,
+      "audio": 0
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 14,
+    "maxPrompt": 20000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": true,
+    "sourceUrl": "https://revana.si/models/happywan-prime",
+    "workRates": {
+      "seconds": {
+        "720p": 155000,
+        "480p": 78000,
+        "1080p": 309000
+      },
+      "withVideoSeconds": {
+        "720p": 124000,
+        "480p": 62000,
+        "1080p": 248000
+      }
+    },
+    "referenceDurationMs": 45000,
+    "referenceTotalDurationMs": 45000
+  },
+  "studio/nanoapi/happy-wan-prime": {
+    "provider": "nanoapi",
+    "apiModel": "happy-wan",
+    "name": "HappyWan Prime (NanoAPI)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 14,
+      "video": 0,
+      "audio": 10
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 14,
+    "maxPrompt": 8000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": true,
+    "sourceUrl": "https://nanoapi.ai/docs/happy-wan",
+    "workRates": {
+      "seconds": {
+        "720p": 90000,
+        "480p": 45000,
+        "1080p": 195000
+      }
+    },
+    "referenceDurationMs": 45000,
+    "referenceTotalDurationMs": 45000
+  },
+  "studio/aigateway/alibaba/happywan-prime": {
+    "provider": "aigateway",
+    "apiModel": "alibaba/happywan-prime",
+    "name": "HappyWan Prime (AIgateway)",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 2,
+    "max": 45,
+    "resolutions": [
+      "720p",
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 0,
+    "mixed": false,
+    "maxReferences": 0,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false,
+    "happyWan": true,
+    "prime": true,
+    "sourceUrl": "https://aigateway.sh/models/alibaba/happywan-prime",
+    "workRates": {
+      "seconds": {
+        "720p": 147000,
+        "480p": 71400,
+        "1080p": 294000
+      }
+    }
   }
 }

@@ -1197,5 +1197,181 @@
     "audio": true,
     "maxDurationMs": 30000,
     "seedance25Flash": true
+  },
+  "direct/alibaba/happywan": {
+    "provider": "alibaba",
+    "apiModel": "happywan",
+    "name": "HappyWan (Alibaba)",
+    "vendor": "Alibaba",
+    "family": "Wan",
+    "kind": "video",
+    "nativeMedia": true,
+    "asianMedia": true,
+    "adapter": "alibaba-video",
+    "apiPath": "/api/v1/services/aigc/video-generation/video-synthesis",
+    "referenceTransport": "owned-url",
+    "deadlineMs": 1200000,
+    "maxPrompt": 25000,
+    "seed": false,
+    "feeMultiplier": 1,
+    "mime": "video/mp4",
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "params": {
+      "duration": 5,
+      "resolution": "720p",
+      "aspect_ratio": "16:9",
+      "generate_audio": true
+    },
+    "parameterSchema": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ]
+        },
+        "aspect_ratio": {
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "3:4",
+            "21:9",
+            "adaptive"
+          ]
+        },
+        "generate_audio": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "duration",
+        "resolution",
+        "aspect_ratio",
+        "generate_audio"
+      ],
+      "additionalProperties": false
+    },
+    "nativeCapabilities": {
+      "maxImages": 14,
+      "maxVideos": 10,
+      "maxAudios": 10,
+      "maxReferenceDurationMs": 45000,
+      "minDuration": 2
+    },
+    "schemaUrl": "https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference",
+    "documentationCheckedAt": "2026-12-16",
+    "validationStatus": "offline-tested",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [
+      [
+        1280,
+        720
+      ]
+    ],
+    "audio": true,
+    "maxDurationMs": 45000,
+    "happyWan": true
+  },
+  "direct/alibaba/happywan-prime": {
+    "provider": "alibaba",
+    "apiModel": "happywan-prime",
+    "name": "HappyWan Prime (Alibaba)",
+    "vendor": "Alibaba",
+    "family": "Wan",
+    "kind": "video",
+    "nativeMedia": true,
+    "asianMedia": true,
+    "adapter": "alibaba-video",
+    "apiPath": "/api/v1/services/aigc/video-generation/video-synthesis",
+    "referenceTransport": "owned-url",
+    "deadlineMs": 1200000,
+    "maxPrompt": 25000,
+    "seed": false,
+    "feeMultiplier": 1,
+    "mime": "video/mp4",
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "params": {
+      "duration": 5,
+      "resolution": "720p",
+      "aspect_ratio": "16:9",
+      "generate_audio": true
+    },
+    "parameterSchema": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "resolution": {
+          "enum": [
+            "480p",
+            "720p",
+            "1080p"
+          ]
+        },
+        "aspect_ratio": {
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "3:4",
+            "21:9",
+            "adaptive"
+          ]
+        },
+        "generate_audio": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "duration",
+        "resolution",
+        "aspect_ratio",
+        "generate_audio"
+      ],
+      "additionalProperties": false
+    },
+    "nativeCapabilities": {
+      "maxImages": 14,
+      "maxVideos": 10,
+      "maxAudios": 10,
+      "maxReferenceDurationMs": 45000,
+      "minDuration": 2
+    },
+    "schemaUrl": "https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-api-reference",
+    "documentationCheckedAt": "2026-12-16",
+    "validationStatus": "offline-tested",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [
+      [
+        1280,
+        720
+      ]
+    ],
+    "audio": true,
+    "maxDurationMs": 45000,
+    "happyWan": true
   }
 }

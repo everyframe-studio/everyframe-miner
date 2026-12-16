@@ -75,7 +75,7 @@ pub fn check(spec: &Value, model: &Value) -> Result<()> {
             )?;
         }
         let maximum = cap["maxReferenceDurationMs"].as_u64().unwrap();
-        let minimum = if model["provider"] == "alibaba" {
+        let minimum = if model["provider"] == "alibaba" && model["happyWan"] != true {
             1000
         } else {
             2000
@@ -93,7 +93,11 @@ pub fn check(spec: &Value, model: &Value) -> Result<()> {
                 total += d;
             }
             need(total <= maximum, "invalid_reference_duration")?;
-            if role == "video" && model["provider"] == "alibaba" && total > 0 {
+            if role == "video"
+                && model["provider"] == "alibaba"
+                && model["happyWan"] != true
+                && total > 0
+            {
                 need(
                     total + p["duration"].as_u64().unwrap() * 1000 <= 30000,
                     "invalid_reference_duration",
@@ -114,6 +118,28 @@ pub fn check(spec: &Value, model: &Value) -> Result<()> {
                 w >= 300 && h >= 300 && w <= 6000 && h <= 6000 && w * 5 >= h * 2 && h * 5 >= w * 2,
                 "invalid_reference_dimensions",
             )?;
+        }
+        if model["happyWan"] == true {
+            if r["role"] == "video" {
+                need(
+                    ["video/mp4", "video/quicktime"].contains(&s(&r["mime"])?),
+                    "invalid_reference_mime",
+                )?;
+                need(
+                    crate::n(&r["width"])? <= 4096 && crate::n(&r["height"])? <= 4096,
+                    "invalid_reference_dimensions",
+                )?;
+            }
+            if audio {
+                need(
+                    ["audio/mpeg", "audio/wav"].contains(&s(&r["mime"])?),
+                    "invalid_reference_mime",
+                )?;
+                need(
+                    crate::n(&r["bytes"])? <= 15_000_000,
+                    "invalid_reference_size",
+                )?;
+            }
         }
         let limit = if r["role"] == "video" {
             128
@@ -179,6 +205,17 @@ pub fn body(spec: &Value, model: &Value, urls: &[String]) -> Result<Value> {
             );
         }
         let mut params = json!({"duration":p["duration"],"resolution":s(&p["resolution"])?.to_ascii_uppercase(),"ratio":p["aspect_ratio"],"audio":p["generate_audio"],"prompt_extend":false});
+        if model["happyWan"] == true {
+            params.as_object_mut().unwrap().remove("prompt_extend");
+            params["reference_task_type"] = json!(if refs
+                .iter()
+                .any(|r| r["role"] != "first" && r["role"] != "last")
+            {
+                "reference"
+            } else {
+                "auto"
+            });
+        }
         if let Some(seed) = p.get("seed") {
             params["seed"] = seed.clone();
         }

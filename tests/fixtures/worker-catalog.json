@@ -2236,6 +2236,42 @@
     {
       "model": "studio/native/pika/alibaba/happywan-prime/video-extension",
       "hash": "d3c591661874f8e52183f634cf651abf7c636980c379be4a1fb60fe8c3b68e93"
+    },
+    {
+      "model": "direct/alibaba/happywan",
+      "hash": "92cbf73d237245d21836fc2fd6b9d0be83bad97d075fd6162772e33637081219"
+    },
+    {
+      "model": "direct/alibaba/happywan-prime",
+      "hash": "2e79f0174fd4d8b7c7a6a95ce4433a9e75566b7a010ba6285a3bb6c9128c158c"
+    },
+    {
+      "model": "studio/aigateway/alibaba/happywan-prime",
+      "hash": "a36f11fde7f57aeaad6f1bcd57719ee57cb47ba03df30c78409a81c2780dbd21"
+    },
+    {
+      "model": "studio/nanoapi/happy-wan",
+      "hash": "c40c17d99253ef774f791472e6445d3360919ca3df1ddf849234c8993367c675"
+    },
+    {
+      "model": "studio/nanoapi/happy-wan-prime",
+      "hash": "d7c000ebbc48b0c7b49e3aa930480316af9f0dfea20a5cbf8f7df6ea7dac9b37"
+    },
+    {
+      "model": "studio/revana/happywan",
+      "hash": "e918b6d68cce19ae935fc9cab725f71176f10ea647c0c10aa793f0c2539735ba"
+    },
+    {
+      "model": "studio/revana/happywan-prime",
+      "hash": "d87e9161ceab6961d1b55253faa7eef45a48acf3fc4b7f6046de22d14ba5699b"
+    },
+    {
+      "model": "studio/vidlab/wan-4-preview",
+      "hash": "bf4bf7fe247a72acf87fac48aed7c248703383c2bd8b7d856ef0f623f520e84f"
+    },
+    {
+      "model": "studio/vidlab/wan-4-prime",
+      "hash": "e0e073849dd440533017b655dd592009f669c9a389dbc183ac4a7c7dc75bb29d"
     }
   ],
   "numeric": {

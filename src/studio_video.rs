@@ -1,4 +1,5 @@
 //! Opt-in Studio contracts. Old model IDs and signed bodies stay unchanged.
+mod happywan;
 use crate::{
     Error, Result, n, need,
     network::{Http, Request, safe_url},
@@ -82,6 +83,9 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
         refs.len() <= p["maxReferences"].as_u64().unwrap_or(14) as usize,
         "invalid_studio_references",
     )?;
+    if p["happyWan"] == true {
+        happywan::check(v, p, refs)?;
+    }
     if p["seedance20"] == true {
         crate::seedance20::references(refs, s(&p["provider"])?)?;
     }
@@ -194,7 +198,7 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
             )?;
         }
         let duration = n(&a["durationMs"])?;
-        if p["provider"] == "nanoapi" && !kling45 && role == "first" {
+        if p["provider"] == "nanoapi" && !kling45 && p["happyWan"] != true && role == "first" {
             let (w, h) = s(&v["aspect"])?
                 .split_once(':')
                 .ok_or(Error("invalid_studio_aspect"))?;
@@ -354,6 +358,9 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
     let v = &spec["input"];
     let refs = v["references"].as_array().unwrap();
     need(refs.len() == urls.len(), "reference_count_mismatch")?;
+    if p["happyWan"] == true {
+        return happywan::body(spec, p, refs, urls);
+    }
     let mut first = None;
     let mut last = None;
     let mut images = vec![];

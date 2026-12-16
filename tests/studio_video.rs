@@ -97,6 +97,9 @@ fn studio_contracts_validate_every_resolution_aspect_and_duration() {
                     // The signed contract ID can differ from a provider's API
                     // route (Pika uses separate text/keyframe/reference routes).
                     s["model"] = json!(id);
+                    if p["seed"] == false {
+                        s["input"]["seed"] = json!(0);
+                    }
                     if p["negativePrompt"] == true {
                         s["input"]["negative"] = json!("blur, flicker");
                     }

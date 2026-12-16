@@ -1,0 +1,48 @@
+[
+  {
+    "model": "direct/alibaba/happywan",
+    "provider": "alibaba",
+    "request": {
+      "model": "direct/alibaba/happywan",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/alibaba/happywan",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "generate_audio": true
+        },
+        "references": []
+      }
+    },
+    "hash": "f03c8200834bb080ce6b5beb1828926a9d675d613053fb343a3f60a6674e72a1"
+  },
+  {
+    "model": "direct/alibaba/happywan-prime",
+    "provider": "alibaba",
+    "request": {
+      "model": "direct/alibaba/happywan-prime",
+      "prompt": "A sailboat at sunrise",
+      "references": []
+    },
+    "spec": {
+      "model": "direct/alibaba/happywan-prime",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "duration": 5,
+          "resolution": "720p",
+          "aspect_ratio": "16:9",
+          "generate_audio": true
+        },
+        "references": []
+      }
+    },
+    "hash": "ec29680d3d1c4d130553227b2109057ba406a157b054acbd8544cc8ac443b56a"
+  }
+]
