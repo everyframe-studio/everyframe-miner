@@ -204,7 +204,7 @@ fn all_reviewed_wavespeed_endpoints_submit_once_and_recover_by_id() {
         }
         count += 1;
     }
-    assert_eq!(count, 95); // Includes the PixVerse V7 reference route.
+    assert_eq!(count, 106);
 }
 #[test]
 fn uncertainty_and_refusals_never_trigger_resubmission() {

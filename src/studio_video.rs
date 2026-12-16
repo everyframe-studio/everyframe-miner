@@ -90,7 +90,10 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
         ("fal", "kling/v4.5-preview/text-to-video")
             | ("pika", "kling/kling-4.5-preview/text-to-video")
             | ("higgsfield", "kling-video/v4.5-preview/text-to-video")
-            | ("nanoapi" | "revana" | "vidlab", "kling-4.5-preview")
+            | (
+                "nanoapi" | "revana" | "vidlab" | "kling",
+                "kling-4.5-preview"
+            )
     );
     let kling = p["apiModel"] == "kling/v4/text-to-video" || kling45;
     if kling45 {
@@ -154,6 +157,13 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
             ],
         };
         need(allowed.contains(&mime), "invalid_reference_mime")?;
+        if kling45 && p["provider"] == "kling" {
+            need(
+                matches!(mime, "image/png" | "image/jpeg"),
+                "invalid_reference_mime",
+            )?;
+            need(n(&a["bytes"])? <= 30_000_000, "invalid_reference_size")?;
+        }
         let max = if kling45 && kind == 0 {
             30
         } else if p["seedance20"] == true {
@@ -366,7 +376,10 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
         (s(&p["provider"])?, model),
         ("pika", "kling/kling-4.5-preview/text-to-video")
             | ("higgsfield", "kling-video/v4.5-preview/text-to-video")
-            | ("nanoapi" | "revana" | "vidlab", "kling-4.5-preview")
+            | (
+                "nanoapi" | "revana" | "vidlab" | "kling",
+                "kling-4.5-preview"
+            )
     ) {
         let guided = first.is_some() || last.is_some();
         let mode = if guided {
@@ -378,6 +391,23 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
             json!({"prompt":v["prompt"], "duration":v["duration"], "resolution":v["resolution"]});
         if !guided {
             input["aspect_ratio"] = v["aspect"].clone();
+        }
+        if p["provider"] == "kling" {
+            let mut settings = json!({"duration":v["duration"],"resolution":v["resolution"]});
+            let body = if let Some(frame) = first {
+                let mut contents = vec![
+                    json!({"type":"prompt","text":v["prompt"]}),
+                    json!({"type":"first_frame","url":frame}),
+                ];
+                if let Some(end) = last {
+                    contents.push(json!({"type":"last_frame","url":end}));
+                }
+                json!({"contents":contents,"settings":settings})
+            } else {
+                settings["aspect_ratio"] = v["aspect"].clone();
+                json!({"prompt":v["prompt"],"settings":settings})
+            };
+            return Ok((format!("/{mode}/kling-4.5-preview"), body));
         }
         if p["provider"] == "vidlab" {
             input["generate_audio"] = json!(true);

@@ -19,7 +19,34 @@ fn signed_requests_and_normalized_provider_bodies_match_the_coordinator() {
             .iter()
             .map(|r| r["url"].as_str().unwrap().to_owned())
             .collect();
-        if id == "studio/vidlab/kling-4.5-preview" {
+        if id == "studio/kling/kling-4.5-preview" {
+            let (path, body) = studio_video::body(&value, &urls).unwrap();
+            assert_eq!(body["settings"]["duration"], value["input"]["duration"]);
+            assert_eq!(body["settings"]["resolution"], value["input"]["resolution"]);
+            if urls.is_empty() {
+                assert_eq!(path, "/text-to-video/kling-4.5-preview");
+                assert_eq!(body["settings"]["aspect_ratio"], "16:9");
+                assert_eq!(body["prompt"], value["input"]["prompt"]);
+            } else {
+                assert_eq!(path, "/image-to-video/kling-4.5-preview");
+                assert_eq!(
+                    body["contents"][0],
+                    json!({"type":"prompt","text":value["input"]["prompt"]})
+                );
+                assert_eq!(
+                    body["contents"][1],
+                    json!({"type":"first_frame","url":urls[1]})
+                );
+                assert_eq!(
+                    body["contents"][2],
+                    json!({"type":"last_frame","url":urls[0]})
+                );
+                assert!(body["settings"].get("aspect_ratio").is_none());
+                let mut bad = value.clone();
+                bad["input"]["references"][1]["mime"] = json!("image/webp");
+                assert!(models::check(&bad).is_err());
+            }
+        } else if id == "studio/vidlab/kling-4.5-preview" {
             let (path, body) = studio_video::body(&value, &urls).unwrap();
             assert_eq!(path, "/v1/generations");
             assert_eq!(body["model"], "kling-4.5-preview");

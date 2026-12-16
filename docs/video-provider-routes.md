@@ -10,6 +10,7 @@ A listing alone does not establish access to a paid model or an active bid.
 | --- | --- |
 | Replicate | Kling 4.5 Preview, PixVerse V7 reference input, HappyWan and HappyWan Prime, Veo 3.1, Lyria 4 audio |
 | Runway | Kling 4.5 Preview image input, PixVerse V7 reference input, HappyWan and HappyWan Prime text, image and video operations |
+| Kling | Kling 4.5 Preview text, first frame or a start and end frame |
 | VidLab | Kling 4.5 Preview |
 | WaveSpeed | HappyWan and HappyWan Prime, including extension, motion control and talking avatars, and FLUX 3.1 Video reference input |
 | fal | HappyWan and HappyWan Prime text, image, reference, edit and extend |

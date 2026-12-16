@@ -367,7 +367,7 @@ impl<'a> Router<'a> {
         let r = match p {
             "fal" | "higgsfield" => reference(&result["request_id"])?,
             "kie" => reference(&result["taskId"])?,
-            "revana" | "vidlab" | "nanoapi" | "aigateway" => reference(&result["id"])?,
+            "revana" | "vidlab" | "nanoapi" | "aigateway" | "kling" => reference(&result["id"])?,
             "wavespeed" => {
                 let model = path
                     .strip_prefix("/api/v3/")

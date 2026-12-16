@@ -224,6 +224,36 @@
     "deadline": 1200000
   },
   {
+    "model": "studio/kling/kling-4.5-preview",
+    "request": {
+      "model": "studio/kling/kling-4.5-preview",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [],
+      "duration": 5,
+      "seed": 0,
+      "resolution": "1080p",
+      "aspect": "16:9",
+      "promptExpansion": "disabled"
+    },
+    "spec": {
+      "model": "studio/kling/kling-4.5-preview",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "references": [],
+        "duration": 5,
+        "seed": 0,
+        "resolution": "1080p",
+        "aspect": "16:9",
+        "promptExpansion": "disabled"
+      }
+    },
+    "hash": "b36209e0a29817b84dea9a0f5920d50043546a72ed9241641c55d87bb82a3e26",
+    "body": null,
+    "apiPath": null,
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
     "model": "studio/native/runway/happywan-image-to-video",
     "request": {
       "model": "studio/native/runway/happywan-image-to-video",
@@ -1505,6 +1535,78 @@
       }
     },
     "hash": "557f5a6a20e726030b78a2308073acbfc1215be27c7eb92292900a8b64bb16a8",
+    "body": null,
+    "apiPath": null,
+    "duration": 5,
+    "deadline": 1200000
+  },
+  {
+    "model": "studio/kling/kling-4.5-preview",
+    "request": {
+      "model": "studio/kling/kling-4.5-preview",
+      "prompt": "A small sailboat crosses the lagoon",
+      "references": [
+        {
+          "role": "last",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        },
+        {
+          "role": "first",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "bytes": 100,
+          "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "mime": "image/png"
+        }
+      ],
+      "duration": 5,
+      "seed": 0,
+      "resolution": "1080p",
+      "aspect": "16:9",
+      "promptExpansion": "disabled"
+    },
+    "spec": {
+      "model": "studio/kling/kling-4.5-preview",
+      "input": {
+        "prompt": "A small sailboat crosses the lagoon",
+        "references": [
+          {
+            "role": "last",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_last?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          },
+          {
+            "role": "first",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "bytes": 100,
+            "url": "https://api.everyframe.studio/v1/attachment/att_first?t=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "mime": "image/png"
+          }
+        ],
+        "duration": 5,
+        "seed": 0,
+        "resolution": "1080p",
+        "aspect": "16:9",
+        "promptExpansion": "disabled"
+      }
+    },
+    "hash": "2a400ea842ff4ff84f523867af958a057cd13592d83e4556941a9fd90a8749c4",
     "body": null,
     "apiPath": null,
     "duration": 5,

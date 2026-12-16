@@ -2078,6 +2078,10 @@
       "hash": "f3ec87a333c79838654ee0d52ea1e9e1ec280b8f7bfea2bd7d4c6a265a2a8b00"
     },
     {
+      "model": "studio/kling/kling-4.5-preview",
+      "hash": "39fd1b6bf503e1fa601ffa002e95683dcb251a8498a1f978bdc5a694c9317967"
+    },
+    {
       "model": "studio/native/runway/happywan-image-to-video",
       "hash": "721ef5882b6e6cef5e06b8016fcffc148181f20facc0792797d9011dfd18e59a"
     },

@@ -245,3 +245,25 @@ fn key_probe_is_read_only_and_balance_never_invents_usd() {
             .contains("12 hours")
     );
 }
+
+#[test]
+fn preview_submission_and_poll_use_the_bound_provider_task() {
+    let v=models::spec(&json!({"model":"studio/kling/kling-4.5-preview","prompt":"A sailboat.","seed":0,"resolution":"480p","duration":45,"aspect":"3:4","promptExpansion":"disabled","references":[]})).unwrap();
+    let api = Api::new(json!({"code":0,"data":{"id":"job123","status":"submitted"}}));
+    let r = Router::new(&api, credentials()).submit(&v).unwrap();
+    assert_eq!(r, "kling_job123");
+    assert_eq!(
+        api.calls.borrow()[0].url,
+        "https://api-singapore.klingai.com/text-to-video/kling-4.5-preview"
+    );
+    let status = Api::new(task("succeeded"));
+    assert_eq!(
+        Router::new(&status, credentials()).poll(&r, &v).unwrap(),
+        "COMPLETED"
+    );
+    assert_eq!(
+        status.calls.borrow()[0].url,
+        "https://api-singapore.klingai.com/tasks?task_ids=job123"
+    );
+    assert_eq!(api.calls.borrow().len(), 1);
+}
