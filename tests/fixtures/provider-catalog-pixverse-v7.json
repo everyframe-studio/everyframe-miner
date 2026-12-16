@@ -439,5 +439,107 @@
       }
     },
     "hash": "85df51f7e29a8c92a477e27ce6a7832f90f92974420b42c20c3c4639a31b0019"
+  },
+  {
+    "model": "studio/native/runway/pixverse_v7-reference-to-video",
+    "provider": "runway",
+    "request": {
+      "model": "studio/native/runway/pixverse_v7-reference-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 100,
+          "role": "image",
+          "mime": "image/png",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "frameCount": 0
+        }
+      ]
+    },
+    "spec": {
+      "model": "studio/native/runway/pixverse_v7-reference-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "resolution": "720p",
+          "duration": 5,
+          "audio": true,
+          "ratio": "16:9",
+          "references": [
+            {
+              "uri": "@reference:0"
+            }
+          ]
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 100,
+            "role": "image",
+            "mime": "image/png",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "frameCount": 0
+          }
+        ]
+      }
+    },
+    "hash": "d677f555d0fcc495f51ac2ccb1b46ea9cf10706492344e2bccf3e830d87586aa"
+  },
+  {
+    "model": "direct/replicate/pixverse-v7/reference-to-video",
+    "provider": "replicate",
+    "request": {
+      "model": "direct/replicate/pixverse-v7/reference-to-video",
+      "prompt": "A sailboat at sunrise",
+      "references": [
+        {
+          "url": "https://api.everyframe.studio/v1/attachment/att_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 100,
+          "role": "image",
+          "mime": "image/png",
+          "width": 1280,
+          "height": 720,
+          "durationMs": 0,
+          "frameCount": 0
+        }
+      ]
+    },
+    "spec": {
+      "model": "direct/replicate/pixverse-v7/reference-to-video",
+      "input": {
+        "prompt": "A sailboat at sunrise",
+        "parameters": {
+          "quality": "720p",
+          "duration": 5,
+          "generate_audio_switch": true,
+          "aspect_ratio": "16:9",
+          "reference_images": [
+            "@reference:0"
+          ]
+        },
+        "references": [
+          {
+            "url": "https://api.everyframe.studio/v1/attachment/att_image?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 100,
+            "role": "image",
+            "mime": "image/png",
+            "width": 1280,
+            "height": 720,
+            "durationMs": 0,
+            "frameCount": 0
+          }
+        ]
+      }
+    },
+    "hash": "017fb7af944e23bc52e7ac41c4f80cce8cedae95f42793ef1f09b5eb2e39bc7a"
   }
 ]

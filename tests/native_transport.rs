@@ -20,7 +20,9 @@ impl Http for Api {
         let url = url::Url::parse(&req.url).unwrap();
         let post = req.method == "POST";
         let adapter = self.model["adapter"].as_str().unwrap();
-        if url.host_str() == Some("api.everyframe.studio") && adapter == "pika-happywan" {
+        if url.host_str() == Some("api.everyframe.studio")
+            && matches!(adapter, "pika-happywan" | "fal-happywan")
+        {
             assert_eq!(req.method, "GET");
             assert!(req.headers.is_empty());
             self.calls.borrow_mut().push(req);
@@ -127,7 +129,11 @@ impl Http for Api {
                 json!({"request_id":"job_123","status":"COMPLETED"})
             } else {
                 assert!(url.path().ends_with("/requests/job_123"));
-                json!({"images":[{"url":"https://v3.fal.media/image.png","content_type":"image/png"}]})
+                if adapter == "fal-happywan" {
+                    json!({"video":{"url":"https://v3.fal.media/output.mp4"}})
+                } else {
+                    json!({"images":[{"url":"https://v3.fal.media/image.png","content_type":"image/png"}]})
+                }
             }
         } else {
             assert!(url.path().ends_with("/job_123"));
@@ -178,7 +184,10 @@ fn reference_bytes(model: &Value) -> &'static [u8] {
 }
 fn spec(id: &str) -> Value {
     let model = &native_media::MODELS[id];
-    if model["adapter"] == "pika-happywan" {
+    if matches!(
+        model["adapter"].as_str(),
+        Some("pika-happywan" | "fal-happywan")
+    ) {
         let bytes = reference_bytes(model);
         let mut refs = model["exampleReferences"].clone();
         for r in refs.as_array_mut().unwrap() {
@@ -207,7 +216,10 @@ fn every_native_model_submits_once_and_returns_its_expected_output() {
         let r = worker.submit(&spec).unwrap();
         assert_eq!(worker.poll(&r, &spec).unwrap(), "COMPLETED");
         let output = worker.result(&r, &spec).unwrap();
-        if api.model["adapter"] == "pika-happywan" {
+        if matches!(
+            api.model["adapter"].as_str(),
+            Some("pika-happywan" | "fal-happywan")
+        ) {
             assert_eq!(output.media, b"synthetic-mp4");
         } else {
             let bundle: Value = serde_json::from_slice(&output.media).unwrap();

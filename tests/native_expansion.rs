@@ -181,7 +181,7 @@ fn native_expansion_submits_once_and_binds_recovery_to_the_input() {
         );
         n += 1;
     }
-    assert_eq!(n, 43);
+    assert_eq!(n, 50);
 }
 #[test]
 fn invalid_unowned_references_and_conflicting_settings_fail_before_billing() {

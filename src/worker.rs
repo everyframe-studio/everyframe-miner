@@ -81,7 +81,14 @@ pub fn output_refused(code: &str) -> bool {
 }
 fn extended_generation(model: &str) -> bool {
     crate::providers::pixverse_v7::supports_extended(model)
+        || matches!(
+            model,
+            "direct/replicate/happywan" | "direct/replicate/happywan-prime"
+        )
         || model.starts_with("studio/wavespeed/alibaba/happywan/")
+        || model.starts_with("studio/wavespeed/alibaba/happywan-prime/")
+        || model.starts_with("studio/native/runway/happywan-")
+        || model.starts_with("studio/native/runway/happywan_prime-")
         || model.starts_with("studio/native/fal/alibaba/happy-wan/")
         || model.starts_with("studio/native/pika/alibaba/happywan/")
         || model == "studio/openrouter/alibaba/happywan"

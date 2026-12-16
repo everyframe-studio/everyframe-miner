@@ -71,6 +71,13 @@ pub static MODELS: LazyLock<Value> = LazyLock::new(|| {
         assert!(models.get(id).is_none());
         models[id] = model.clone();
     }
+    let fal_happywan: Value =
+        serde_json::from_str(include_str!("../config/fal-happywan-models.json"))
+            .expect("reviewed fal HappyWan models");
+    for (id, model) in fal_happywan.as_object().unwrap() {
+        assert!(models.get(id).is_none());
+        models[id] = model.clone();
+    }
     let pika: Value = serde_json::from_str(include_str!("../config/pika-happywan-models.json"))
         .expect("reviewed Pika HappyWan models");
     for (id, model) in pika.as_object().unwrap() {
@@ -190,7 +197,12 @@ pub fn spec(value: &Value) -> Result<Value> {
             }
         }
     }
-    crate::providers::pixverse_v7::slots(&mut parameters, &value["references"], policy);
+    if crate::ordinal_references::applies(policy) {
+        crate::ordinal_references::slots(&mut parameters, &value["references"], policy);
+    } else {
+        crate::providers::pixverse_v7::slots(&mut parameters, &value["references"], policy);
+    }
+    crate::wavespeed::reference_slots(&mut parameters, &value["references"], policy);
     if policy["h3Image"] == true
         && (value["parameters"].get("area").is_some()
             || value["parameters"].get("aspect_ratio").is_some())
@@ -323,6 +335,9 @@ pub fn check_with(value: &Value, policy: &Value) -> Result<()> {
             "invalid_reference_type",
         )?;
         *counts.entry(role).or_default() += 1;
+    }
+    if policy["adapter"] == crate::fal_happywan::ADAPTER {
+        return crate::fal_happywan::check(input, policy, references);
     }
     if policy["adapter"] == crate::pika_happywan::ADAPTER {
         return crate::pika_happywan::check(input, policy, references);
@@ -681,6 +696,9 @@ pub fn body(spec: &Value, urls: &[String]) -> Result<(String, Value)> {
 
 pub fn body_with(spec: &Value, m: &Value, urls: &[String]) -> Result<(String, Value)> {
     check_with(spec, m)?;
+    if m["adapter"] == crate::fal_happywan::ADAPTER {
+        return crate::fal_happywan::body(spec, m, urls);
+    }
     if m["adapter"] == crate::pika_happywan::ADAPTER {
         return crate::pika_happywan::body(spec, m, urls);
     }

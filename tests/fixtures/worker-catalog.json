@@ -2052,6 +2052,170 @@
     {
       "model": "studio/wavespeed/pixverse/pixverse-v7/reference-to-video",
       "hash": "74a90e38e630a1608cd9ee01b0a518b5c0bc4dc8b834591b591b8766404e6afa"
+    },
+    {
+      "model": "direct/replicate/happywan",
+      "hash": "a24ea9167080ef673de0d47458e796b892e54b2cc6f9ec7ed0c4b80c2536eaf8"
+    },
+    {
+      "model": "direct/replicate/happywan-prime",
+      "hash": "401d208e1cfd74ff9dd6b60093ba575a141a4225114825ef5d9a89206d195ada"
+    },
+    {
+      "model": "direct/replicate/kling-4.5-preview",
+      "hash": "2729e287ffeb9586d08c4c50655f170aae22be7a0bd7f89004611fb93a0f961d"
+    },
+    {
+      "model": "direct/replicate/lyria-4",
+      "hash": "7517fd697209db720550b10f2c4ccb0d4ce9d5f3b0aa2738a8a0cd238f8ed771"
+    },
+    {
+      "model": "direct/replicate/pixverse-v7/reference-to-video",
+      "hash": "b1506266f9be809fc972924cf70f78b5add556da668100debba0ffdc1553adcf"
+    },
+    {
+      "model": "direct/replicate/veo-3.1",
+      "hash": "f3ec87a333c79838654ee0d52ea1e9e1ec280b8f7bfea2bd7d4c6a265a2a8b00"
+    },
+    {
+      "model": "studio/native/runway/happywan-image-to-video",
+      "hash": "721ef5882b6e6cef5e06b8016fcffc148181f20facc0792797d9011dfd18e59a"
+    },
+    {
+      "model": "studio/native/runway/happywan-text-to-video",
+      "hash": "af7600d630575c53f3dcf55d49e8e36eea61e85d2300eee2c61ff746a45bbcf8"
+    },
+    {
+      "model": "studio/native/runway/happywan-video-to-video",
+      "hash": "f1deaeede59ccad60c39fc285320810c37f3010976e5cb71d877aac916afa5b6"
+    },
+    {
+      "model": "studio/native/runway/happywan_prime-image-to-video",
+      "hash": "50611f84deea6f081b7cb88bf3675bd0a33c12a277fff1cf54f8d33a12db463b"
+    },
+    {
+      "model": "studio/native/runway/happywan_prime-text-to-video",
+      "hash": "b57357fe14a6a7ecce4188fb42496d10c0a35b1338fe2aa26cbf7e6a07582209"
+    },
+    {
+      "model": "studio/native/runway/happywan_prime-video-to-video",
+      "hash": "6827c59e33dc4386fb9d1428cfb96e68bd33e8580fde69f06fc1b518240869cc"
+    },
+    {
+      "model": "studio/native/runway/kling_4_5-image-to-video",
+      "hash": "cb736e0f67de4b2553a610f3422d16bc28dda61185d40fe12c979d48e2fe8db2"
+    },
+    {
+      "model": "studio/native/runway/pixverse_v7-reference-to-video",
+      "hash": "efe63befc4e8aed0abe08a4fc2592101b41d18d91848be14d35215f83210194f"
+    },
+    {
+      "model": "studio/vidlab/kling-4.5-preview",
+      "hash": "aa9c2310705f39f2aafd03a56e7f8d78c01b18a5626e76c6235b6e552f35e707"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/image-to-video",
+      "hash": "1576e01ccd3242277845d744fee5157760bc21dc1f7bf760095de10ba5956f0c"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/motion-control",
+      "hash": "8cec70b5c9a14e6be2cae89e844ec05ed706005cf57131d35d741d541f63180f"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/reference-to-video",
+      "hash": "0f8d99bb3c6dff11f2f904dd5cf2a6db900f65bee533ee829009e63a1c0e82e7"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/talking-avatar",
+      "hash": "c03d3a99f71df6096f5254581c05971999e54246d248961a5bb7fdf7c2568a9b"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/text-to-video",
+      "hash": "446bb1874302195a1a0b5eb072482a20f7158f891e4c150055f98fee6b552977"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/video-edit",
+      "hash": "9933abe789306f86d15c89809142960553b472693786437a18fe4c2d65623743"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan-prime/video-extend",
+      "hash": "eb720fdeb124524c1c79c1e3c9295e7e9d7fc7998f3f443927446b3a74f3fd71"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan/motion-control",
+      "hash": "f59fab7a4714da18420bbbd7ee41a9eb8aac58ba568f98b8c164f3d893e991b3"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan/talking-avatar",
+      "hash": "a7315f57108ba34cccf1df5a8b73c48042c57de8e7ce1b50e7c93ef6c571ab44"
+    },
+    {
+      "model": "studio/wavespeed/alibaba/happywan/video-extend",
+      "hash": "883a5ab8977eb47b90d9b8b9f188bc2f6ee48668ce2469663a95de7001a3ddd4"
+    },
+    {
+      "model": "studio/wavespeed/black-forest-labs/flux-3.1-video/reference-to-video",
+      "hash": "cea86753ddf3772631bf36786ce8a26abb7dbf7a9842009bf0c3b258f99546cd"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/text-to-video",
+      "hash": "d659d3333067b27d3d4e034078fbaaa7b9f4d3da99f2949e160e180788936862"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/image-to-video",
+      "hash": "7212338a43ccd14a8dfa63af9871ff0ededaa8a97ce05844fd76e3ccf95ab7c7"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/reference-to-video",
+      "hash": "70063b8b793e1e4a9afe5bd61a4b58b294126f0e95af4aeab86c29cef4cad300"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/edit-video",
+      "hash": "c8db91da4d595493f8883e9094d18b52e4da8bb84d480c7cca3f62a2cc1d9b61"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/extend-video",
+      "hash": "23768c3049baef30f0270db065b4fe57b519c1fbcf3600fbf622061b662528b8"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/prime/text-to-video",
+      "hash": "32738e3b0c665148d63230429a3aa0b6670cdf8075bf71143ce841970ce25b92"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/prime/image-to-video",
+      "hash": "88d1ba779986c564ad7af340b8b699799e7372276d980d53f26875fc32b0a132"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/prime/reference-to-video",
+      "hash": "c5388aa5c8229a42b8e3c4bf7c19cd5ee6a067152b97b357769d20fee0182616"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/prime/edit-video",
+      "hash": "24a159682362d169261ae31bc8508426fcbf37e3e817a2e99ff7548b8dcde1c9"
+    },
+    {
+      "model": "studio/native/fal/alibaba/happy-wan/prime/extend-video",
+      "hash": "fe0134fcf3d7e616147b9ed1427b8efc48e9411e482fc9b581cfa35a760513e1"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan-prime/text-to-video",
+      "hash": "4d9d3976c812c737f6c272fd52a80ccbf34313e481b65b927be06d1cfd9a0249"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan-prime/image-to-video",
+      "hash": "b464f2960ddcd5bb3eab3f6bb4aef6b47341b67e4cd21efceca29d4a8267bae7"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan-prime/reference-to-video",
+      "hash": "0bd460727089f064ea93e02175554f53706782aba470df45670fdb52e9562139"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan-prime/video-to-video",
+      "hash": "97a9b98f5d8d2827693ffdef750272ef43bd0f1ffc45ea196b19ba4ac0912bde"
+    },
+    {
+      "model": "studio/native/pika/alibaba/happywan-prime/video-extension",
+      "hash": "d3c591661874f8e52183f634cf651abf7c636980c379be4a1fb60fe8c3b68e93"
     }
   ],
   "numeric": {

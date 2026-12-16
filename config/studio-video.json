@@ -1730,5 +1730,36 @@
     "deadlineMs": 1200000,
     "schemaCheckedAt": "2026-12-10",
     "seed": false
+  },
+  "studio/vidlab/kling-4.5-preview": {
+    "provider": "vidlab",
+    "apiModel": "kling-4.5-preview",
+    "name": "Kling 4.5 Preview",
+    "aspects": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4",
+      "21:9"
+    ],
+    "min": 4,
+    "max": 45,
+    "resolutions": [
+      "480p",
+      "1080p"
+    ],
+    "refs": {
+      "image": 0,
+      "video": 0,
+      "audio": 0
+    },
+    "frames": 2,
+    "mixed": false,
+    "maxReferences": 2,
+    "maxPrompt": 20000,
+    "deadlineMs": 1200000,
+    "schemaCheckedAt": "2026-12-16",
+    "seed": false
   }
 }

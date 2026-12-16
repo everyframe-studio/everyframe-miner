@@ -50,6 +50,37 @@ pub fn http_error(status: u16, bytes: &[u8]) -> Error {
     crate::diagnostics::http_error(status)
 }
 
+// Expand only the reviewed role fields. Signed markers and supplied
+// attachment hashes are checked again before the provider body is sent.
+pub(crate) fn reference_slots(p: &mut Value, refs: &Value, model: &Value) {
+    if model["provider"] != "wavespeed" || model["pricingRule"]["unit"] != "second" {
+        return;
+    }
+    let Some(refs) = refs.as_array() else { return };
+    let Some(paths) = model["referenceRoles"].as_object() else {
+        return;
+    };
+    for (path, role) in paths {
+        let field = path.trim_start_matches('/').trim_end_matches("/*");
+        if p.get(field).is_some() {
+            continue;
+        }
+        let slots: Vec<_> = refs
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r["role"] == *role)
+            .map(|(i, _)| json!(format!("@reference:{i}")))
+            .collect();
+        if let Some(first) = slots.first() {
+            p[field] = if path.ends_with("/*") {
+                json!(slots)
+            } else {
+                first.clone()
+            };
+        }
+    }
+}
+
 pub fn reference_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
     if let Some(size) = raw.get("size") {
         let (width, height) = s(size)?
@@ -84,6 +115,19 @@ pub fn reference_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> 
             "invalid_reference_dimensions",
         )?;
     }
+    let rule = &model["pricingRule"];
+    let clip = rule["unit"] == "second";
+    let happy = clip
+        && model["apiModel"]
+            .as_str()
+            .is_some_and(|id| id.starts_with("alibaba/"));
+    let maximum = if happy {
+        45000
+    } else if clip {
+        20000
+    } else {
+        30000
+    };
     for (field, role) in model["referenceRoles"]
         .as_object()
         .ok_or(Error("invalid_native_schema"))?
@@ -108,13 +152,49 @@ pub fn reference_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> 
                 need(
                     r["durationMs"]
                         .as_u64()
-                        .is_some_and(|v| v > 0 && v <= 30000),
+                        .is_some_and(|v| v > 0 && v <= maximum),
                     "invalid_reference_duration",
                 )?;
             }
         }
     }
-    if raw.get("last_image").is_some() || raw.get("keyframes").is_some() {
+    if clip {
+        if matches!(
+            rule["mode"].as_str(),
+            Some("image-to-video" | "reference-to-video")
+        ) {
+            need(!refs.is_empty(), "invalid_native_media_references")?;
+        }
+        if happy {
+            for role in ["video", "audio"] {
+                let mut total = 0;
+                for r in refs.iter().filter(|r| r["role"] == role) {
+                    let ms = r["durationMs"].as_u64().unwrap_or(0);
+                    need((2000..=45000).contains(&ms), "invalid_reference_duration")?;
+                    total += ms;
+                }
+                need(total <= 45000, "invalid_reference_duration")?;
+                if role == "video" && rule["mode"] == "video-extend" && raw["direction"] == "both" {
+                    need(
+                        raw["duration"]
+                            .as_u64()
+                            .is_some_and(|d| d <= 45 - total.div_ceil(1000)),
+                        "invalid_reference_duration",
+                    )?;
+                }
+            }
+        } else {
+            need(
+                refs.iter()
+                    .filter(|r| r["role"] == "audio")
+                    .all(|r| r["bytes"].as_u64().is_some_and(|b| b <= 20 * 1024 * 1024)),
+                "invalid_reference_size",
+            )?;
+        }
+    }
+    if (raw.get("last_image").is_some() && (!clip || rule["mode"] != "image-to-video"))
+        || raw.get("keyframes").is_some()
+    {
         need(
             raw.get("image").is_some(),
             "invalid_native_media_references",

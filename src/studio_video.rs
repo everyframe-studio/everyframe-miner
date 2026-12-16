@@ -90,7 +90,7 @@ pub fn check_with(spec: &Value, p: &Value) -> Result<()> {
         ("fal", "kling/v4.5-preview/text-to-video")
             | ("pika", "kling/kling-4.5-preview/text-to-video")
             | ("higgsfield", "kling-video/v4.5-preview/text-to-video")
-            | ("nanoapi" | "revana", "kling-4.5-preview")
+            | ("nanoapi" | "revana" | "vidlab", "kling-4.5-preview")
     );
     let kling = p["apiModel"] == "kling/v4/text-to-video" || kling45;
     if kling45 {
@@ -366,7 +366,7 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
         (s(&p["provider"])?, model),
         ("pika", "kling/kling-4.5-preview/text-to-video")
             | ("higgsfield", "kling-video/v4.5-preview/text-to-video")
-            | ("nanoapi" | "revana", "kling-4.5-preview")
+            | ("nanoapi" | "revana" | "vidlab", "kling-4.5-preview")
     ) {
         let guided = first.is_some() || last.is_some();
         let mode = if guided {
@@ -378,6 +378,20 @@ pub fn body_with(spec: &Value, p: &Value, urls: &[String]) -> Result<(String, Va
             json!({"prompt":v["prompt"], "duration":v["duration"], "resolution":v["resolution"]});
         if !guided {
             input["aspect_ratio"] = v["aspect"].clone();
+        }
+        if p["provider"] == "vidlab" {
+            input["generate_audio"] = json!(true);
+            if let Some(url) = first {
+                input["images"] = json!([url]);
+            }
+            if let Some(url) = last {
+                input["end_image"] = json!(url);
+            }
+            let millis = n(&v["duration"])? * if v["resolution"] == "480p" { 49 } else { 197 };
+            return Ok((
+                "/v1/generations".into(),
+                json!({"model":model,"input":input,"max_cost_usd":millis as f64 / 1000.0}),
+            ));
         }
         if p["provider"] == "nanoapi" {
             input["model"] = json!(model);

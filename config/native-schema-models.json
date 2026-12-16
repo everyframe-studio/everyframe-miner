@@ -15774,5 +15774,1833 @@
       ],
       "voices": "saved or provider voice ID"
     }
+  },
+  "studio/native/runway/kling_4_5-image-to-video": {
+    "referencePolicy": "runway-kling45-frames-v1",
+    "provider": "runway",
+    "apiModel": "kling_4_5",
+    "name": "Kling 4.5 Preview (Runway, frames)",
+    "vendor": "Kling",
+    "family": "Kling 4.5",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 52000
+        },
+        "model": {
+          "type": "string",
+          "const": "kling_4_5"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "auto_480p",
+            "auto_1080p"
+          ]
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "promptImage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              },
+              "position": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "last"
+                ]
+              }
+            },
+            "required": [
+              "uri",
+              "position"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "promptText",
+        "model",
+        "duration",
+        "ratio",
+        "promptImage"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/image_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/promptImage/*/uri"
+    ],
+    "params": {
+      "duration": 5,
+      "draft": false,
+      "ratio": "auto_1080p",
+      "promptImage": [
+        {
+          "uri": "@reference:0",
+          "position": "first"
+        }
+      ]
+    },
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_first?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 100,
+        "mime": "image/png",
+        "role": "first",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 0,
+        "frameCount": 0
+      }
+    ],
+    "pricingRule": {
+      "type": "runway-kling45",
+      "creditMicrousd": 10000,
+      "draftRateTenths": 66,
+      "fullRateTenths": 246
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "1080p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 52000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/guides/models/#kling-45-draft-mode",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-docs-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "promptText",
+        "model",
+        "duration",
+        "ratio",
+        "draft",
+        "promptImage"
+      ],
+      "maxReferences": 2,
+      "aspects": [
+        "auto_480p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ]
+    },
+    "sourceSha256": "2507a9fa5c55a76d4f698a8c88d9ed3c7a31c95445c85b7b280dae9b08aac009"
+  },
+  "studio/native/runway/happywan-text-to-video": {
+    "referencePolicy": "runway-ordered-inputs-v1",
+    "provider": "runway",
+    "apiModel": "happywan",
+    "name": "HappyWan · Text To Video (Runway)",
+    "vendor": "Runway",
+    "family": "HappyWan",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "model": {
+          "type": "string",
+          "const": "happywan"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "992:432",
+            "854:480",
+            "752:560",
+            "640:640",
+            "560:752",
+            "480:854",
+            "1470:630",
+            "1280:720",
+            "1112:834",
+            "960:960",
+            "834:1112",
+            "720:1280",
+            "2206:946",
+            "1920:1080",
+            "1664:1248",
+            "1440:1440",
+            "1248:1664",
+            "1080:1920",
+            "auto_480p",
+            "auto_720p",
+            "auto_1080p"
+          ]
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "referenceVideos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "video"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "referenceAudio": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "audio"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "audio",
+        "duration",
+        "model",
+        "promptText",
+        "ratio"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/text_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/references/*/uri",
+      "/referenceVideos/*/uri",
+      "/referenceAudio/*/uri"
+    ],
+    "params": {
+      "audio": true,
+      "duration": 5,
+      "ratio": "1280:720"
+    },
+    "exampleReferences": [],
+    "pricingRule": {
+      "type": "runway-happywan",
+      "resolutionByRatio": {
+        "992:432": "480p",
+        "854:480": "480p",
+        "752:560": "480p",
+        "640:640": "480p",
+        "560:752": "480p",
+        "480:854": "480p",
+        "1470:630": "720p",
+        "1280:720": "720p",
+        "1112:834": "720p",
+        "960:960": "720p",
+        "834:1112": "720p",
+        "720:1280": "720p",
+        "2206:946": "1080p",
+        "1920:1080": "1080p",
+        "1664:1248": "1080p",
+        "1440:1440": "1080p",
+        "1248:1664": "1080p",
+        "1080:1920": "1080p",
+        "auto_480p": "480p",
+        "auto_720p": "720p",
+        "auto_1080p": "1080p"
+      },
+      "microusdPerSecond": {
+        "992:432": 50000,
+        "854:480": 50000,
+        "752:560": 50000,
+        "640:640": 50000,
+        "560:752": 50000,
+        "480:854": 50000,
+        "1470:630": 100000,
+        "1280:720": 100000,
+        "1112:834": 100000,
+        "960:960": 100000,
+        "834:1112": 100000,
+        "720:1280": 100000,
+        "2206:946": 200000,
+        "1920:1080": 200000,
+        "1664:1248": 200000,
+        "1440:1440": 200000,
+        "1248:1664": 200000,
+        "1080:1920": 200000,
+        "auto_480p": 50000,
+        "auto_720p": 100000,
+        "auto_1080p": 200000
+      },
+      "inputMicrousdPerSecond": {
+        "992:432": 50000,
+        "854:480": 50000,
+        "752:560": 50000,
+        "640:640": 50000,
+        "560:752": 50000,
+        "480:854": 50000,
+        "1470:630": 100000,
+        "1280:720": 100000,
+        "1112:834": 100000,
+        "960:960": 100000,
+        "834:1112": 100000,
+        "720:1280": 100000,
+        "2206:946": 200000,
+        "1920:1080": 200000,
+        "1664:1248": 200000,
+        "1440:1440": 200000,
+        "1248:1664": 200000,
+        "1080:1920": 200000,
+        "auto_480p": 50000,
+        "auto_720p": 100000,
+        "auto_1080p": 200000
+      }
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc",
+      "prores"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/api/#tag/Video/paths/~1v1~1text_to_video/post",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-sdk-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "audio",
+        "duration",
+        "model",
+        "promptText",
+        "ratio",
+        "referenceAudio",
+        "referenceVideos",
+        "references"
+      ],
+      "maxReferences": 70,
+      "aspects": [
+        "992:432",
+        "854:480",
+        "752:560",
+        "640:640",
+        "560:752",
+        "480:854",
+        "1470:630",
+        "1280:720",
+        "1112:834",
+        "960:960",
+        "834:1112",
+        "720:1280",
+        "2206:946",
+        "1920:1080",
+        "1664:1248",
+        "1440:1440",
+        "1248:1664",
+        "1080:1920",
+        "auto_480p",
+        "auto_720p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "sourceSha256": "a092c25d788ae92f9fc453c54a45d3850957ec7ab4708331fd32cf66d75db137"
+  },
+  "studio/native/runway/happywan-image-to-video": {
+    "referencePolicy": "runway-ordered-inputs-v1",
+    "provider": "runway",
+    "apiModel": "happywan",
+    "name": "HappyWan · Image To Video (Runway)",
+    "vendor": "Runway",
+    "family": "HappyWan",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "model": {
+          "type": "string",
+          "const": "happywan"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "992:432",
+            "854:480",
+            "752:560",
+            "640:640",
+            "560:752",
+            "480:854",
+            "1470:630",
+            "1280:720",
+            "1112:834",
+            "960:960",
+            "834:1112",
+            "720:1280",
+            "2206:946",
+            "1920:1080",
+            "1664:1248",
+            "1440:1440",
+            "1248:1664",
+            "1080:1920",
+            "auto_480p",
+            "auto_720p",
+            "auto_1080p"
+          ]
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "promptImage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              },
+              "position": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "last"
+                ]
+              }
+            },
+            "required": [
+              "uri",
+              "position"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "audio",
+        "duration",
+        "model",
+        "promptImage",
+        "promptText",
+        "ratio"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/image_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/promptImage/*/uri"
+    ],
+    "params": {
+      "audio": true,
+      "duration": 5,
+      "ratio": "auto_720p",
+      "promptImage": [
+        {
+          "uri": "@reference:0",
+          "position": "first"
+        }
+      ]
+    },
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_first?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 100,
+        "role": "first",
+        "mime": "image/png",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 0,
+        "frameCount": 0
+      }
+    ],
+    "pricingRule": {
+      "type": "runway-happywan",
+      "resolutionByRatio": {
+        "992:432": "480p",
+        "854:480": "480p",
+        "752:560": "480p",
+        "640:640": "480p",
+        "560:752": "480p",
+        "480:854": "480p",
+        "1470:630": "720p",
+        "1280:720": "720p",
+        "1112:834": "720p",
+        "960:960": "720p",
+        "834:1112": "720p",
+        "720:1280": "720p",
+        "2206:946": "1080p",
+        "1920:1080": "1080p",
+        "1664:1248": "1080p",
+        "1440:1440": "1080p",
+        "1248:1664": "1080p",
+        "1080:1920": "1080p",
+        "auto_480p": "480p",
+        "auto_720p": "720p",
+        "auto_1080p": "1080p"
+      },
+      "microusdPerSecond": {
+        "992:432": 50000,
+        "854:480": 50000,
+        "752:560": 50000,
+        "640:640": 50000,
+        "560:752": 50000,
+        "480:854": 50000,
+        "1470:630": 100000,
+        "1280:720": 100000,
+        "1112:834": 100000,
+        "960:960": 100000,
+        "834:1112": 100000,
+        "720:1280": 100000,
+        "2206:946": 200000,
+        "1920:1080": 200000,
+        "1664:1248": 200000,
+        "1440:1440": 200000,
+        "1248:1664": 200000,
+        "1080:1920": 200000,
+        "auto_480p": 50000,
+        "auto_720p": 100000,
+        "auto_1080p": 200000
+      },
+      "inputMicrousdPerSecond": {
+        "992:432": 50000,
+        "854:480": 50000,
+        "752:560": 50000,
+        "640:640": 50000,
+        "560:752": 50000,
+        "480:854": 50000,
+        "1470:630": 100000,
+        "1280:720": 100000,
+        "1112:834": 100000,
+        "960:960": 100000,
+        "834:1112": 100000,
+        "720:1280": 100000,
+        "2206:946": 200000,
+        "1920:1080": 200000,
+        "1664:1248": 200000,
+        "1440:1440": 200000,
+        "1248:1664": 200000,
+        "1080:1920": 200000,
+        "auto_480p": 50000,
+        "auto_720p": 100000,
+        "auto_1080p": 200000
+      }
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc",
+      "prores"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/api/#tag/Video/paths/~1v1~1image_to_video/post",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-sdk-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "audio",
+        "duration",
+        "model",
+        "promptImage",
+        "promptText",
+        "ratio"
+      ],
+      "maxReferences": 2,
+      "aspects": [
+        "992:432",
+        "854:480",
+        "752:560",
+        "640:640",
+        "560:752",
+        "480:854",
+        "1470:630",
+        "1280:720",
+        "1112:834",
+        "960:960",
+        "834:1112",
+        "720:1280",
+        "2206:946",
+        "1920:1080",
+        "1664:1248",
+        "1440:1440",
+        "1248:1664",
+        "1080:1920",
+        "auto_480p",
+        "auto_720p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "sourceSha256": "04841a92ae5245e102eb9ab4170cb3b63d11f44f30f132aa1dddbf75cf349a99"
+  },
+  "studio/native/runway/happywan-video-to-video": {
+    "referencePolicy": "runway-ordered-inputs-v1",
+    "provider": "runway",
+    "apiModel": "happywan",
+    "name": "HappyWan · Video To Video (Runway)",
+    "vendor": "Runway",
+    "family": "HappyWan",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "model": {
+          "type": "string",
+          "const": "happywan"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "992:432",
+            "854:480",
+            "752:560",
+            "640:640",
+            "560:752",
+            "480:854",
+            "1470:630",
+            "1280:720",
+            "1112:834",
+            "960:960",
+            "834:1112",
+            "720:1280",
+            "2206:946",
+            "1920:1080",
+            "1664:1248",
+            "1440:1440",
+            "1248:1664",
+            "1080:1920",
+            "auto_480p",
+            "auto_720p",
+            "auto_1080p"
+          ]
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "promptVideo": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "reference",
+            "edit",
+            "extend"
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "referenceVideos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "video"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "referenceAudio": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "audio"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "audio",
+        "mode",
+        "model",
+        "promptText",
+        "promptVideo",
+        "ratio"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/video_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/promptVideo",
+      "/references/*/uri",
+      "/referenceVideos/*/uri",
+      "/referenceAudio/*/uri"
+    ],
+    "params": {
+      "audio": true,
+      "ratio": "auto_720p",
+      "mode": "edit",
+      "promptVideo": "@reference:0"
+    },
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_video?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 100,
+        "role": "video",
+        "mime": "video/mp4",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 5000,
+        "frameCount": 120
+      }
+    ],
+    "pricingRule": {
+      "type": "runway-happywan",
+      "resolutionByRatio": {
+        "992:432": "480p",
+        "854:480": "480p",
+        "752:560": "480p",
+        "640:640": "480p",
+        "560:752": "480p",
+        "480:854": "480p",
+        "1470:630": "720p",
+        "1280:720": "720p",
+        "1112:834": "720p",
+        "960:960": "720p",
+        "834:1112": "720p",
+        "720:1280": "720p",
+        "2206:946": "1080p",
+        "1920:1080": "1080p",
+        "1664:1248": "1080p",
+        "1440:1440": "1080p",
+        "1248:1664": "1080p",
+        "1080:1920": "1080p",
+        "auto_480p": "480p",
+        "auto_720p": "720p",
+        "auto_1080p": "1080p"
+      },
+      "microusdPerSecond": {
+        "992:432": 50000,
+        "854:480": 50000,
+        "752:560": 50000,
+        "640:640": 50000,
+        "560:752": 50000,
+        "480:854": 50000,
+        "1470:630": 100000,
+        "1280:720": 100000,
+        "1112:834": 100000,
+        "960:960": 100000,
+        "834:1112": 100000,
+        "720:1280": 100000,
+        "2206:946": 200000,
+        "1920:1080": 200000,
+        "1664:1248": 200000,
+        "1440:1440": 200000,
+        "1248:1664": 200000,
+        "1080:1920": 200000,
+        "auto_480p": 50000,
+        "auto_720p": 100000,
+        "auto_1080p": 200000
+      },
+      "inputMicrousdPerSecond": {
+        "992:432": 50000,
+        "854:480": 50000,
+        "752:560": 50000,
+        "640:640": 50000,
+        "560:752": 50000,
+        "480:854": 50000,
+        "1470:630": 100000,
+        "1280:720": 100000,
+        "1112:834": 100000,
+        "960:960": 100000,
+        "834:1112": 100000,
+        "720:1280": 100000,
+        "2206:946": 200000,
+        "1920:1080": 200000,
+        "1664:1248": 200000,
+        "1440:1440": 200000,
+        "1248:1664": 200000,
+        "1080:1920": 200000,
+        "auto_480p": 50000,
+        "auto_720p": 100000,
+        "auto_1080p": 200000
+      }
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc",
+      "prores"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/api/#tag/Video/paths/~1v1~1video_to_video/post",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-sdk-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "audio",
+        "duration",
+        "mode",
+        "model",
+        "promptText",
+        "promptVideo",
+        "ratio",
+        "referenceAudio",
+        "referenceVideos",
+        "references"
+      ],
+      "maxReferences": 70,
+      "aspects": [
+        "992:432",
+        "854:480",
+        "752:560",
+        "640:640",
+        "560:752",
+        "480:854",
+        "1470:630",
+        "1280:720",
+        "1112:834",
+        "960:960",
+        "834:1112",
+        "720:1280",
+        "2206:946",
+        "1920:1080",
+        "1664:1248",
+        "1440:1440",
+        "1248:1664",
+        "1080:1920",
+        "auto_480p",
+        "auto_720p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "sourceSha256": "93150f247d5329eae051d8a70355d42903723d7c97e9defa52bda22c509966be"
+  },
+  "studio/native/runway/happywan_prime-text-to-video": {
+    "referencePolicy": "runway-ordered-inputs-v1",
+    "provider": "runway",
+    "apiModel": "happywan_prime",
+    "name": "HappyWan Prime · Text To Video (Runway)",
+    "vendor": "Runway",
+    "family": "HappyWan Prime",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "model": {
+          "type": "string",
+          "const": "happywan_prime"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "992:432",
+            "854:480",
+            "752:560",
+            "640:640",
+            "560:752",
+            "480:854",
+            "1470:630",
+            "1280:720",
+            "1112:834",
+            "960:960",
+            "834:1112",
+            "720:1280",
+            "2206:946",
+            "1920:1080",
+            "1664:1248",
+            "1440:1440",
+            "1248:1664",
+            "1080:1920",
+            "auto_480p",
+            "auto_720p",
+            "auto_1080p"
+          ]
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "referenceVideos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "video"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "referenceAudio": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "audio"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "audio",
+        "duration",
+        "model",
+        "promptText",
+        "ratio"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/text_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/references/*/uri",
+      "/referenceVideos/*/uri",
+      "/referenceAudio/*/uri"
+    ],
+    "params": {
+      "audio": true,
+      "duration": 5,
+      "ratio": "1280:720"
+    },
+    "exampleReferences": [],
+    "pricingRule": {
+      "type": "runway-happywan",
+      "resolutionByRatio": {
+        "992:432": "480p",
+        "854:480": "480p",
+        "752:560": "480p",
+        "640:640": "480p",
+        "560:752": "480p",
+        "480:854": "480p",
+        "1470:630": "720p",
+        "1280:720": "720p",
+        "1112:834": "720p",
+        "960:960": "720p",
+        "834:1112": "720p",
+        "720:1280": "720p",
+        "2206:946": "1080p",
+        "1920:1080": "1080p",
+        "1664:1248": "1080p",
+        "1440:1440": "1080p",
+        "1248:1664": "1080p",
+        "1080:1920": "1080p",
+        "auto_480p": "480p",
+        "auto_720p": "720p",
+        "auto_1080p": "1080p"
+      },
+      "microusdPerSecond": {
+        "992:432": 68000,
+        "854:480": 68000,
+        "752:560": 68000,
+        "640:640": 68000,
+        "560:752": 68000,
+        "480:854": 68000,
+        "1470:630": 140000,
+        "1280:720": 140000,
+        "1112:834": 140000,
+        "960:960": 140000,
+        "834:1112": 140000,
+        "720:1280": 140000,
+        "2206:946": 280000,
+        "1920:1080": 280000,
+        "1664:1248": 280000,
+        "1440:1440": 280000,
+        "1248:1664": 280000,
+        "1080:1920": 280000,
+        "auto_480p": 68000,
+        "auto_720p": 140000,
+        "auto_1080p": 280000
+      },
+      "inputMicrousdPerSecond": {
+        "992:432": 40800,
+        "854:480": 40800,
+        "752:560": 40800,
+        "640:640": 40800,
+        "560:752": 40800,
+        "480:854": 40800,
+        "1470:630": 84000,
+        "1280:720": 84000,
+        "1112:834": 84000,
+        "960:960": 84000,
+        "834:1112": 84000,
+        "720:1280": 84000,
+        "2206:946": 168000,
+        "1920:1080": 168000,
+        "1664:1248": 168000,
+        "1440:1440": 168000,
+        "1248:1664": 168000,
+        "1080:1920": 168000,
+        "auto_480p": 40800,
+        "auto_720p": 84000,
+        "auto_1080p": 168000
+      }
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc",
+      "prores"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/api/#tag/Video/paths/~1v1~1text_to_video/post",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-sdk-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "audio",
+        "duration",
+        "model",
+        "promptText",
+        "ratio",
+        "referenceAudio",
+        "referenceVideos",
+        "references"
+      ],
+      "maxReferences": 70,
+      "aspects": [
+        "992:432",
+        "854:480",
+        "752:560",
+        "640:640",
+        "560:752",
+        "480:854",
+        "1470:630",
+        "1280:720",
+        "1112:834",
+        "960:960",
+        "834:1112",
+        "720:1280",
+        "2206:946",
+        "1920:1080",
+        "1664:1248",
+        "1440:1440",
+        "1248:1664",
+        "1080:1920",
+        "auto_480p",
+        "auto_720p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "sourceSha256": "138fda64d26e86a923a83f33918af94a23199816e94957b9d448599d3968e510"
+  },
+  "studio/native/runway/happywan_prime-image-to-video": {
+    "referencePolicy": "runway-ordered-inputs-v1",
+    "provider": "runway",
+    "apiModel": "happywan_prime",
+    "name": "HappyWan Prime · Image To Video (Runway)",
+    "vendor": "Runway",
+    "family": "HappyWan Prime",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "model": {
+          "type": "string",
+          "const": "happywan_prime"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "992:432",
+            "854:480",
+            "752:560",
+            "640:640",
+            "560:752",
+            "480:854",
+            "1470:630",
+            "1280:720",
+            "1112:834",
+            "960:960",
+            "834:1112",
+            "720:1280",
+            "2206:946",
+            "1920:1080",
+            "1664:1248",
+            "1440:1440",
+            "1248:1664",
+            "1080:1920",
+            "auto_480p",
+            "auto_720p",
+            "auto_1080p"
+          ]
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "promptImage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              },
+              "position": {
+                "type": "string",
+                "enum": [
+                  "first",
+                  "last"
+                ]
+              }
+            },
+            "required": [
+              "uri",
+              "position"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "audio",
+        "duration",
+        "model",
+        "promptImage",
+        "promptText",
+        "ratio"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/image_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/promptImage/*/uri"
+    ],
+    "params": {
+      "audio": true,
+      "duration": 5,
+      "ratio": "auto_720p",
+      "promptImage": [
+        {
+          "uri": "@reference:0",
+          "position": "first"
+        }
+      ]
+    },
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_first?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 100,
+        "role": "first",
+        "mime": "image/png",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 0,
+        "frameCount": 0
+      }
+    ],
+    "pricingRule": {
+      "type": "runway-happywan",
+      "resolutionByRatio": {
+        "992:432": "480p",
+        "854:480": "480p",
+        "752:560": "480p",
+        "640:640": "480p",
+        "560:752": "480p",
+        "480:854": "480p",
+        "1470:630": "720p",
+        "1280:720": "720p",
+        "1112:834": "720p",
+        "960:960": "720p",
+        "834:1112": "720p",
+        "720:1280": "720p",
+        "2206:946": "1080p",
+        "1920:1080": "1080p",
+        "1664:1248": "1080p",
+        "1440:1440": "1080p",
+        "1248:1664": "1080p",
+        "1080:1920": "1080p",
+        "auto_480p": "480p",
+        "auto_720p": "720p",
+        "auto_1080p": "1080p"
+      },
+      "microusdPerSecond": {
+        "992:432": 68000,
+        "854:480": 68000,
+        "752:560": 68000,
+        "640:640": 68000,
+        "560:752": 68000,
+        "480:854": 68000,
+        "1470:630": 140000,
+        "1280:720": 140000,
+        "1112:834": 140000,
+        "960:960": 140000,
+        "834:1112": 140000,
+        "720:1280": 140000,
+        "2206:946": 280000,
+        "1920:1080": 280000,
+        "1664:1248": 280000,
+        "1440:1440": 280000,
+        "1248:1664": 280000,
+        "1080:1920": 280000,
+        "auto_480p": 68000,
+        "auto_720p": 140000,
+        "auto_1080p": 280000
+      },
+      "inputMicrousdPerSecond": {
+        "992:432": 40800,
+        "854:480": 40800,
+        "752:560": 40800,
+        "640:640": 40800,
+        "560:752": 40800,
+        "480:854": 40800,
+        "1470:630": 84000,
+        "1280:720": 84000,
+        "1112:834": 84000,
+        "960:960": 84000,
+        "834:1112": 84000,
+        "720:1280": 84000,
+        "2206:946": 168000,
+        "1920:1080": 168000,
+        "1664:1248": 168000,
+        "1440:1440": 168000,
+        "1248:1664": 168000,
+        "1080:1920": 168000,
+        "auto_480p": 40800,
+        "auto_720p": 84000,
+        "auto_1080p": 168000
+      }
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc",
+      "prores"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/api/#tag/Video/paths/~1v1~1image_to_video/post",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-sdk-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "audio",
+        "duration",
+        "model",
+        "promptImage",
+        "promptText",
+        "ratio"
+      ],
+      "maxReferences": 2,
+      "aspects": [
+        "992:432",
+        "854:480",
+        "752:560",
+        "640:640",
+        "560:752",
+        "480:854",
+        "1470:630",
+        "1280:720",
+        "1112:834",
+        "960:960",
+        "834:1112",
+        "720:1280",
+        "2206:946",
+        "1920:1080",
+        "1664:1248",
+        "1440:1440",
+        "1248:1664",
+        "1080:1920",
+        "auto_480p",
+        "auto_720p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "sourceSha256": "2c750c968c5b90c68da34ffee1216666ff8688244c1b07dd7f2581e5bc2b3a39"
+  },
+  "studio/native/runway/happywan_prime-video-to-video": {
+    "referencePolicy": "runway-ordered-inputs-v1",
+    "provider": "runway",
+    "apiModel": "happywan_prime",
+    "name": "HappyWan Prime · Video To Video (Runway)",
+    "vendor": "Runway",
+    "family": "HappyWan Prime",
+    "kind": "video",
+    "nativeMedia": true,
+    "adapter": "schema-runway",
+    "nativeSchema": {
+      "type": "object",
+      "properties": {
+        "promptText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "model": {
+          "type": "string",
+          "const": "happywan_prime"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 45
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "992:432",
+            "854:480",
+            "752:560",
+            "640:640",
+            "560:752",
+            "480:854",
+            "1470:630",
+            "1280:720",
+            "1112:834",
+            "960:960",
+            "834:1112",
+            "720:1280",
+            "2206:946",
+            "1920:1080",
+            "1664:1248",
+            "1440:1440",
+            "1248:1664",
+            "1080:1920",
+            "auto_480p",
+            "auto_720p",
+            "auto_1080p"
+          ]
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "promptVideo": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "reference",
+            "edit",
+            "extend"
+          ]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "referenceVideos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "video"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "referenceAudio": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "audio"
+              },
+              "uri": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "uri"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "audio",
+        "mode",
+        "model",
+        "promptText",
+        "promptVideo",
+        "ratio"
+      ],
+      "additionalProperties": false
+    },
+    "apiPath": "/v1/video_to_video",
+    "apiPrompt": "/promptText",
+    "apiModelField": "/model",
+    "referenceTransport": "owned-url",
+    "referencePaths": [
+      "/promptVideo",
+      "/references/*/uri",
+      "/referenceVideos/*/uri",
+      "/referenceAudio/*/uri"
+    ],
+    "params": {
+      "audio": true,
+      "ratio": "auto_720p",
+      "mode": "edit",
+      "promptVideo": "@reference:0"
+    },
+    "exampleReferences": [
+      {
+        "url": "https://api.everyframe.studio/v1/attachment/att_video?t=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 100,
+        "role": "video",
+        "mime": "video/mp4",
+        "width": 1280,
+        "height": 720,
+        "durationMs": 5000,
+        "frameCount": 120
+      }
+    ],
+    "pricingRule": {
+      "type": "runway-happywan",
+      "resolutionByRatio": {
+        "992:432": "480p",
+        "854:480": "480p",
+        "752:560": "480p",
+        "640:640": "480p",
+        "560:752": "480p",
+        "480:854": "480p",
+        "1470:630": "720p",
+        "1280:720": "720p",
+        "1112:834": "720p",
+        "960:960": "720p",
+        "834:1112": "720p",
+        "720:1280": "720p",
+        "2206:946": "1080p",
+        "1920:1080": "1080p",
+        "1664:1248": "1080p",
+        "1440:1440": "1080p",
+        "1248:1664": "1080p",
+        "1080:1920": "1080p",
+        "auto_480p": "480p",
+        "auto_720p": "720p",
+        "auto_1080p": "1080p"
+      },
+      "microusdPerSecond": {
+        "992:432": 68000,
+        "854:480": 68000,
+        "752:560": 68000,
+        "640:640": 68000,
+        "560:752": 68000,
+        "480:854": 68000,
+        "1470:630": 140000,
+        "1280:720": 140000,
+        "1112:834": 140000,
+        "960:960": 140000,
+        "834:1112": 140000,
+        "720:1280": 140000,
+        "2206:946": 280000,
+        "1920:1080": 280000,
+        "1664:1248": 280000,
+        "1440:1440": 280000,
+        "1248:1664": 280000,
+        "1080:1920": 280000,
+        "auto_480p": 68000,
+        "auto_720p": 140000,
+        "auto_1080p": 280000
+      },
+      "inputMicrousdPerSecond": {
+        "992:432": 40800,
+        "854:480": 40800,
+        "752:560": 40800,
+        "640:640": 40800,
+        "560:752": 40800,
+        "480:854": 40800,
+        "1470:630": 84000,
+        "1280:720": 84000,
+        "1112:834": 84000,
+        "960:960": 84000,
+        "834:1112": 84000,
+        "720:1280": 84000,
+        "2206:946": 168000,
+        "1920:1080": 168000,
+        "1664:1248": 168000,
+        "1440:1440": 168000,
+        "1248:1664": 168000,
+        "1080:1920": 168000,
+        "auto_480p": 40800,
+        "auto_720p": 84000,
+        "auto_1080p": 168000
+      }
+    },
+    "mime": "video/mp4",
+    "duration": 5,
+    "resolution": "720p",
+    "aspect": "16:9",
+    "dimensions": [],
+    "codecs": [
+      "h264",
+      "hevc",
+      "prores"
+    ],
+    "audio": true,
+    "seed": false,
+    "maxPrompt": 25000,
+    "deadlineMs": 1200000,
+    "feeMultiplier": 1,
+    "schemaUrl": "https://docs.dev.runwayml.com/api/#tag/Video/paths/~1v1~1video_to_video/post",
+    "schemaCheckedAt": "2026-12-16",
+    "validationStatus": "official-sdk-and-offline-tests",
+    "nativeCapabilities": {
+      "fields": [
+        "audio",
+        "duration",
+        "mode",
+        "model",
+        "promptText",
+        "promptVideo",
+        "ratio",
+        "referenceAudio",
+        "referenceVideos",
+        "references"
+      ],
+      "maxReferences": 70,
+      "aspects": [
+        "992:432",
+        "854:480",
+        "752:560",
+        "640:640",
+        "560:752",
+        "480:854",
+        "1470:630",
+        "1280:720",
+        "1112:834",
+        "960:960",
+        "834:1112",
+        "720:1280",
+        "2206:946",
+        "1920:1080",
+        "1664:1248",
+        "1440:1440",
+        "1248:1664",
+        "1080:1920",
+        "auto_480p",
+        "auto_720p",
+        "auto_1080p"
+      ],
+      "formats": [
+        "mp4"
+      ],
+      "resolutions": [
+        "480p",
+        "720p",
+        "1080p"
+      ]
+    },
+    "sourceSha256": "611b9696add6e7cc40985b283630d405c3964c3d6d3cb58aede5b3c83aecabee"
   }
 }

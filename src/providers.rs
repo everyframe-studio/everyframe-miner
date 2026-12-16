@@ -367,7 +367,7 @@ impl<'a> Router<'a> {
         let r = match p {
             "fal" | "higgsfield" => reference(&result["request_id"])?,
             "kie" => reference(&result["taskId"])?,
-            "revana" | "nanoapi" | "aigateway" => reference(&result["id"])?,
+            "revana" | "vidlab" | "nanoapi" | "aigateway" => reference(&result["id"])?,
             "wavespeed" => {
                 let model = path
                     .strip_prefix("/api/v3/")
@@ -1020,6 +1020,11 @@ impl Provider for Router<'_> {
             self.catalog.allows(s(&spec["model"])?),
             "provider_model_unavailable",
         )?;
+        if m["adapter"] == crate::fal_happywan::ADAPTER {
+            let urls = self.native_references(spec)?;
+            let (path, body) = crate::native_media::body_with(spec, m, &urls)?;
+            return reference(&self.api("fal", &path, Some(&body))?["request_id"]);
+        }
         if m["adapter"] == crate::pika_happywan::ADAPTER {
             let urls = self.native_references(spec)?;
             let (path, body) = crate::native_media::body_with(spec, m, &urls)?;
@@ -1226,7 +1231,10 @@ impl Provider for Router<'_> {
     }
     fn poll(&mut self, r: &str, spec: &Value) -> Result<String> {
         let (m, p) = self.context(spec)?;
-        if m["nativeMedia"] == true && m["adapter"] != crate::pika_happywan::ADAPTER {
+        if m["nativeMedia"] == true
+            && m["adapter"] != crate::pika_happywan::ADAPTER
+            && m["adapter"] != crate::fal_happywan::ADAPTER
+        {
             return self.native_poll(r, spec, m);
         }
         if p == "google" && m["interaction"] == true {
@@ -1262,7 +1270,10 @@ impl Provider for Router<'_> {
     }
     fn result(&mut self, r: &str, spec: &Value) -> Result<Output> {
         let (m, p) = self.context(spec)?;
-        if m["nativeMedia"] == true && m["adapter"] != crate::pika_happywan::ADAPTER {
+        if m["nativeMedia"] == true
+            && m["adapter"] != crate::pika_happywan::ADAPTER
+            && m["adapter"] != crate::fal_happywan::ADAPTER
+        {
             return self.native_result(r, spec, m);
         }
         if p == "google" && m["interaction"] == true {

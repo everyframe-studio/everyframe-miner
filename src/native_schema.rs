@@ -314,7 +314,9 @@ pub fn body(spec: &Value, model: &Value, urls: &[String]) -> Result<Value> {
         crate::ltx25::check(&raw, spec, model)?;
     }
     minimax_policy(&raw, spec, model)?;
-    if model["pixverseV7"].is_string() {
+    if crate::ordinal_references::applies(model) {
+        crate::ordinal_references::check(&raw, spec, model)?;
+    } else if model["pixverseV7"].is_string() {
         crate::providers::pixverse_v7::check(&raw, spec, model)?;
     } else {
         extra_policy(&raw, spec, model)?;
@@ -509,6 +511,20 @@ fn minimax_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
     Ok(())
 }
 
+fn kling_prompt(spec: &Value) -> Result<bool> {
+    let count: usize = crate::s(&spec["input"]["prompt"])?
+        .chars()
+        .map(|c| if c.is_ascii() { 11 } else { 26 })
+        .sum();
+    Ok(count <= 572_000)
+}
+
+fn kling_frame(frame: &Value) -> bool {
+    let w = frame["width"].as_u64().unwrap_or(0) as u128;
+    let h = frame["height"].as_u64().unwrap_or(0) as u128;
+    w >= 300 && h >= 300 && w * 5 >= h * 2 && w * 2 <= h * 5
+}
+
 fn replicate_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
     let refs = spec["input"]["references"].as_array().unwrap();
     for (field, rule) in model["replicateReferences"].as_object().unwrap() {
@@ -572,6 +588,28 @@ fn replicate_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
     };
     let mode = model["replicateMode"].as_str().unwrap_or("");
     let ok = match mode {
+        "kling45" => {
+            kling_prompt(spec)?
+                && (!has("end_image") || has("start_image"))
+                && refs.iter().all(kling_frame)
+        }
+        "veo31" => {
+            (!has("last_frame") || has("image"))
+                && (!has("reference_images")
+                    || (!has("image") && !has("last_frame") && raw["duration"] == 8))
+        }
+        "happywan" => {
+            let frames = count("first") + count("last");
+            let reference = count("image") + count("video") + count("audio");
+            let transform = matches!(raw["task_type"].as_str(), Some("edit" | "extend"));
+            (frames == 0 || (reference == 0 && raw["task_type"] == "auto"))
+                && (count("audio") == 0 || count("image") + count("video") > 0)
+                && (!transform || (count("video") > 0 && raw["aspect_ratio"] == "adaptive"))
+                && (raw["task_type"] != "reference" || reference > 0)
+                && (raw["task_type"] != "auto" || count("video") == 0)
+                && sum_ms("video") <= 45_000
+                && sum_ms("audio") <= 45_000
+        }
         "wan" => !has("image") || raw["aspect_ratio"] == "adaptive",
         "seedance" => {
             (!has("last_frame_image") || has("image"))
@@ -991,6 +1029,43 @@ fn runway_policy(raw: &Value, spec: &Value, model: &Value) -> Result<()> {
         return Ok(());
     }
     let refs = spec["input"]["references"].as_array().unwrap();
+    if model["apiModel"] == "kling_4_5" {
+        need(kling_prompt(spec)?, "invalid_native_media_prompt")?;
+        if model["apiPath"] == "/v1/image_to_video" {
+            let frames = raw["promptImage"]
+                .as_array()
+                .ok_or(Error("invalid_reference_frames"))?;
+            need(
+                frames.len() == refs.len()
+                    && (1..=2).contains(&frames.len())
+                    && (refs.len() < 2 || refs[0]["role"] != refs[1]["role"]),
+                "invalid_reference_frames",
+            )?;
+            for frame in frames {
+                let r = frame["uri"]
+                    .as_str()
+                    .and_then(|u| u.strip_prefix("@reference:"))
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .and_then(|i| refs.get(i))
+                    .ok_or(Error("invalid_reference_role"))?;
+                need(
+                    matches!(r["role"].as_str(), Some("first" | "last"))
+                        && r["role"] == frame["position"],
+                    "invalid_reference_role",
+                )?;
+                need(
+                    r["bytes"].as_u64().is_some_and(|b| b <= 16 * 1024 * 1024) && kling_frame(r),
+                    "invalid_reference_dimensions",
+                )?;
+            }
+            need(
+                raw["draft"].as_bool() == Some(raw["ratio"] == "auto_480p"),
+                "invalid_native_video_format",
+            )?;
+        } else {
+            need(refs.is_empty(), "invalid_native_media_prompt")?;
+        }
+    }
     let source = if model["apiModel"] == "act_two" {
         raw["reference"]["uri"].as_str()
     } else {

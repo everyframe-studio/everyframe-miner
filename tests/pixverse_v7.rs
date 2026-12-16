@@ -94,7 +94,29 @@ fn named_reference_video_slots_are_bound_and_never_silently_truncated() {
             .as_array_mut()
             .unwrap()
             .extend([clip.clone(), clip.clone()]);
+        if m["provider"] == "replicate" {
+            // The documented rate covers images and audio. No reference-video
+            // cost is assumed on this provider.
+            assert!(native_media::spec(&r).is_err());
+            r["references"].as_array_mut().unwrap().truncate(1);
+            let mut good = native_media::spec(&r).unwrap();
+            good["input"]["parameters"]["reference_images"][0] =
+                json!("https://example.com/image.jpg");
+            assert!(models::check(&good).is_err());
+            continue;
+        }
         let good = native_media::spec(&r).unwrap();
+        if m["provider"] == "runway" {
+            let mut swapped = good.clone();
+            swapped["input"]["parameters"]["references"][0]["uri"] = json!("@reference:1");
+            assert!(models::check(&swapped).is_err());
+            let mut forged = good.clone();
+            forged["input"]["parameters"]["referenceVideos"][0]["type"] = json!("image");
+            assert!(models::check(&forged).is_err());
+            r["references"][2]["durationMs"] = json!(16000);
+            assert!(native_media::spec(&r).is_err());
+            continue;
+        }
         let wave = m["provider"] == "wavespeed";
         let images = if wave { "images" } else { "image_references" };
         let mut swapped = good.clone();

@@ -19,12 +19,16 @@ fn every_native_model_has_a_valid_default_and_locked_provider_endpoint() {
             .values()
             .filter(|m| !m["nativeSchema"].is_object()
                 && m["asianMedia"] != true
+                && m["adapter"] != "fal-happywan"
                 && m["adapter"] != "pika-happywan")
             .count(),
         24
     );
     for (model, contract) in MODELS.as_object().unwrap().iter().filter(|(_, m)| {
-        !m["nativeSchema"].is_object() && m["asianMedia"] != true && m["adapter"] != "pika-happywan"
+        !m["nativeSchema"].is_object()
+            && m["asianMedia"] != true
+            && m["adapter"] != "fal-happywan"
+            && m["adapter"] != "pika-happywan"
     }) {
         let value = spec(model, json!({}), json!([]));
         assert!(native_media::spec(&json!({"model":model,"prompt":"hi","parameters":{"endpoint":"https://evil.example"}})).is_err());
