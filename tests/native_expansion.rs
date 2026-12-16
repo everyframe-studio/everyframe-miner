@@ -34,6 +34,7 @@ impl Http for Api {
             "output.klingai.com",
             "storage.cdn-luma.com",
             "output.runwayml.com",
+            "tempfile.aiquickdraw.com",
         ]
         .contains(&u.host_str().unwrap())
         {
@@ -78,6 +79,14 @@ impl Http for Api {
                     assert_eq!(body["model"], self.m["apiModel"]);
                     assert_eq!(body["output_format"], "hex");
                     json!({"base_resp":{"status_code":0},"data":{"audio":hex::encode(b"fixture-audio")}}).to_string().into_bytes()
+                } else if provider == "kie" {
+                    assert_eq!(u.host_str(), Some("api.kie.ai"));
+                    assert_eq!(u.path(), "/api/v1/jobs/createTask");
+                    assert_eq!(body["model"], self.m["apiModel"]);
+                    assert!(body["input"].is_object());
+                    json!({"code":200,"data":{"taskId":"job123"}})
+                        .to_string()
+                        .into_bytes()
                 } else if provider == "kling" {
                     assert!(body["prompt"].is_string() || body["contents"][0]["text"].is_string());
                     json!({"code":0,"data":{"id":"job123","task_id":"job123"}})
@@ -94,6 +103,12 @@ impl Http for Api {
                     }
                     "kling" => {
                         json!({"code":0,"data":[{"id":"job123","status":"succeeded","outputs":[{"type":"video","url":"https://output.klingai.com/file"}]}]})
+                    }
+                    "kie" => {
+                        assert_eq!(u.host_str(), Some("api.kie.ai"));
+                        assert_eq!(u.path(), "/api/v1/jobs/recordInfo");
+                        assert_eq!(u.query(), Some("taskId=job123"));
+                        json!({"code":200,"data":{"taskId":"job123","model":self.m["apiModel"],"state":"success","resultJson":json!({"resultUrls":["https://tempfile.aiquickdraw.com/file"]}).to_string()}})
                     }
                     "runway" => {
                         json!({"id":"job123","status":"SUCCEEDED","output":["https://output.runwayml.com/file"]})
@@ -181,7 +196,7 @@ fn native_expansion_submits_once_and_binds_recovery_to_the_input() {
         );
         n += 1;
     }
-    assert_eq!(n, 50);
+    assert_eq!(n, 54);
 }
 #[test]
 fn invalid_unowned_references_and_conflicting_settings_fail_before_billing() {
