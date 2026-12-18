@@ -257,9 +257,39 @@ reasons![
         "Run everycli reconcile in this same profile, or choose Re-sync operation in the UI. Do not delete profile files or deploy another VM."
     ),
     (
+        "invalid_provision_app_id",
+        "Phala returned an invalid application ID.",
+        "Run everycli reconcile before preparing another deployment."
+    ),
+    (
+        "provision_compose_mismatch",
+        "The prepared compose hash differs from the signed deployment.",
+        "Run everycli reconcile before preparing another deployment."
+    ),
+    (
+        "provision_os_image_mismatch",
+        "The prepared OS image hash differs from the signed deployment.",
+        "Run everycli reconcile before preparing another deployment."
+    ),
+    (
+        "invalid_provision_encryption_key",
+        "Phala returned an invalid environment encryption key.",
+        "Run everycli reconcile before preparing another deployment."
+    ),
+    (
+        "invalid_provision_kms",
+        "The preparation response is missing its KMS identifier.",
+        "Run everycli reconcile before preparing another deployment."
+    ),
+    (
+        "unexpected_provision",
+        "Phala's preparation response failed validation before this CLI sent the create request.",
+        "Run everycli reconcile. If the previous VM was deleted and the workspace is empty, run everycli reconnect with the same hotkey to recover the profile."
+    ),
+    (
         "preparation_recovery_conflict",
         "The unfinished preparation cannot be cleared safely because another workload or operation may exist.",
-        "Check everycli status and your Phala workspace. Keep the profile and journal; do not retry deployment or delete local files."
+        "Check everycli status and the Phala workspace. If you deleted the VM and the workspace is empty, run everycli reconnect in this profile with the original hotkey."
     ),
     (
         "manual_reconciliation_required",
